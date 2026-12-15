@@ -138,6 +138,8 @@ async function sha(s){
   try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
   catch(e){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return 'x'+h}
 }
+/* Owner sign-up needs the club's staff code. Only its hash is kept here, not the code itself (NFR-03). */
+const OWNER_CODE_HASH='d865bc36fb470f4e5db5a07fcc9adde564f2228430db9365ba34329a1b97e065';
 const pwHash=(email,pw)=>sha(email.trim().toLowerCase()+':'+pw);
 
 async function seedLocal(){
@@ -277,6 +279,7 @@ signup(){
     <div class="field"><label for="se">Email</label><input id="se" type="email" autocomplete="email" required></div>
     <div class="field"><label for="sph">Phone</label><input id="sph" type="tel" autocomplete="tel" placeholder="07XXXXXXXX" required></div>
     <div class="field"><label for="sr">I am a</label><select id="sr"><option>Player</option><option>Owner</option></select></div>
+    <div class="field" id="scw" style="display:none"><label for="sc">Owner staff code (from the club)</label><input id="sc" type="password" autocomplete="off"></div>
     <div class="field" id="slw"><label for="sl">My level (1 beginner to 7 pro)</label><select id="sl">${[1,2,3,4,5,6,7].map(n=>`<option ${n===3?'selected':''}>${n}</option>`).join('')}</select></div>
     <div class="field"><label for="sp">Password (6 or more characters)</label><input id="sp" type="password" autocomplete="new-password" required></div>
     <p class="err" id="serr"></p><button class="btn ball full">Create account</button></form>`,{back:'welcome',narrow:true});
@@ -479,7 +482,7 @@ const after={
   },
   signup(){
     const g=id=>document.getElementById(id);
-    g('sr').onchange=()=>g('slw').style.display=g('sr').value==='Player'?'':'none';
+    g('sr').onchange=()=>{const pl=g('sr').value==='Player';g('slw').style.display=pl?'':'none';g('scw').style.display=pl?'none':''};
     g('fSignup').onsubmit=async e=>{
       e.preventDefault();const err=g('serr');
       const name=g('sn').value.trim(),email=g('se').value.trim().toLowerCase(),phone=g('sph').value.trim(),role=g('sr').value,pw=g('sp').value;
@@ -488,6 +491,7 @@ const after={
       if(!/^[0-9+ ]{9,15}$/.test(phone)){err.textContent='Enter a valid phone number.';return}
       if(pw.length<6){err.textContent='The password needs 6 or more characters.';return}
       if(D.users.some(u=>u.email===email)){err.textContent='An account with this email already exists.';return}
+      if(role==='Owner'&&await sha('smashpadel-staff:'+g('sc').value.trim())!==OWNER_CODE_HASH){err.textContent='Wrong staff code. Only club staff can sign up as Owner.';return}
       const id=uid();
       try{await put('users',{id,player_id:id,name,email,phone,role,level:role==='Player'?Number(g('sl').value):'',password_hash:await pwHash(email,pw),created_at:new Date().toISOString()})}
       catch(x){err.textContent='Could not create the account. Try again.';return}
