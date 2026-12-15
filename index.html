@@ -104,20 +104,31 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 }
 @media(min-width:1100px){:root[data-theme=dark] #app:has(nav) nav::before{color:var(--ball)}}
 @media(min-width:700px){#app:not(:has(nav)) main.narrow{padding-top:56px}}
-.rels{display:grid;gap:6px;margin-top:8px}
-.rel{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
-.rel .pill{margin-inline-start:auto;font-size:12px}
-.dbgrid{display:grid;gap:12px;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
-.dbc.wide{grid-column:1/-1}
-.props{list-style:none;margin:10px 0 0;padding:0;font-size:14px}
-.props li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed var(--line)}
-.props .fk{color:var(--blue);font-weight:700}
-:root[data-theme=dark] .props .fk{color:var(--ball)}
+.dbwrap{display:grid;gap:16px;align-items:start}
+.dbside{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.dbtitle{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px;border-bottom:1px solid var(--line)}
+.coll{border-bottom:1px solid var(--line)}
+.coll.on{box-shadow:inset 4px 0 0 var(--blue)}
+.chead{display:flex;align-items:center}
+.ctog,.cname{background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;min-height:46px}
+.ctog{width:40px;font-size:16px;color:var(--mute)}
+.cname{flex:1;display:flex;align-items:center;gap:8px;padding:0 14px 0 0;text-align:start;font-weight:700;font-size:16px}
+.cnt{font-size:12px;font-weight:600;color:var(--mute);background:var(--bg);border-radius:99px;padding:2px 8px}
+.props{list-style:none;margin:0;padding:0 12px 12px 40px;font-size:14px}
+.prop{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-top:1px solid var(--line)}
+.prop small{display:block;color:var(--mute);font-size:12.5px;line-height:1.35;margin-top:2px}
+.ti{flex:none;width:26px;height:22px;border-radius:6px;background:var(--bg);color:var(--blue);display:grid;place-items:center;font:700 11px Barlow,sans-serif}
+.ti svg{width:14px;height:14px}
+.prop.rel .ti{background:var(--blue);color:#fff}
+.tyl{font-size:12px;color:var(--mute);white-space:nowrap}
+:root[data-theme=dark] .ti{color:var(--ball)}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.shead{display:flex;gap:10px;align-items:baseline;padding:14px 16px;border-bottom:1px solid var(--line)}
 .dbt{border-collapse:collapse;font-size:13px;width:100%}
-.dbt th,.dbt td{border:1px solid var(--line);padding:5px 8px;text-align:start;white-space:nowrap}
-.dbt th{background:var(--bg)}
-@media(min-width:700px){.rels{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:1100px){.rels{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.dbt th,.dbt td{border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line);padding:8px 10px;text-align:start;white-space:nowrap}
+.dbt th{background:var(--bg);font-weight:700;position:sticky;top:0}
+.dbt tbody tr:nth-child(even){background:color-mix(in srgb,var(--bg) 50%,transparent)}
+@media(min-width:1000px){.dbwrap{grid-template-columns:380px minmax(0,1fr)}.sheet{position:sticky;top:90px}}
 nav button{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .brand{display:flex;gap:14px;align-items:center;margin:4px 0 6px}.brand svg{width:64px;flex:none}.brand h1{color:var(--blue)}:root[data-theme=dark] .brand h1{color:var(--ball)}
 </style>
@@ -452,20 +463,33 @@ book(){
     <h3>History</h3><div class="list">${hist||'<p class="empty">No rules yet. Players cannot book until you set them.</p>'}</div>`,{logoutBtn:true,narrow:true});
 },
 'owner-db'(){
-  const open=S.p.open||'';
-  const rels=RELS.map(([a,v,b,k])=>`<div class="rel"><b>${esc(a)}</b><span class="mute">${esc(v)}</span><b>${esc(b)}</b><span class="pill">${esc(k)}</span></div>`).join('');
-  const cards=SCHEMA.map(t=>{
-    const rows=D[t.c]||[];
-    const mine=RELS.filter(x=>x[0]===t.n||x[2]===t.n).map(([a,v,b,k])=>a===t.n?`${v} ${b} (${k})`:`belongs to ${a} (${k.split(' : ').reverse().join(' : ')})`);
-    const cols=t.p.map(x=>x[0]).filter(k=>k!=='password_hash');
-    const table=open===t.c?`<div class="scroll" style="margin-top:10px"><table class="dbt"><thead><tr>${cols.map(k=>`<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${rows.map(rw=>`<tr>${cols.map(k=>`<td>${esc(rw[k]===undefined?'':rw[k])}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}">No records</td></tr>`}</tbody></table></div>`:'';
-    return `<div class="card dbc ${open===t.c?'wide':''}"><div class="row"><h3 class="grow">${esc(t.n)}</h3><span class="pill">${rows.length} record${rows.length===1?'':'s'}</span></div>
-      <ul class="props">${t.p.map(([k,ty])=>`<li><span>${esc(k)}</span><span class="${ty.startsWith('→')?'fk':'mute'}">${esc(ty)}</span></li>`).join('')}</ul>
-      ${mine.length?`<div class="note"><b>Relationships:</b> ${mine.map(esc).join(' · ')}</div>`:''}
-      <button class="btn ghost sm" style="margin-top:10px" data-act="dbrows" data-c="${t.c}">${open===t.c?'Hide records':'View records'}</button>${table}</div>`;
+  const sel=S.p.sel||'bookings';const shut=S.p.shut||[];
+  const one={Users:'User',Courts:'Court',Bookings:'Booking',Cancellations:'Cancellation','Rules Versions':'Rules Version',Offers:'Offer',Memberships:'Membership','Partner Requests':'Partner Request'};
+  const ICON={ID:'ID',Text:'Aa',Email:'@',Number:'#',Date:'<svg viewBox="0 0 16 16"><rect x="2" y="3" width="12" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M2 7h12M5 1v4M11 1v4" stroke="currentColor" stroke-width="1.6"/></svg>',
+    Time:'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4v4l3 2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+    Bool:'<svg viewBox="0 0 16 16"><rect x="1" y="4" width="14" height="8" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="11" cy="8" r="2.4" fill="currentColor"/></svg>',
+    Pass:'<svg viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>',
+    Rel:'<svg viewBox="0 0 16 16"><path d="M6.5 9.5l3-3M5 7L3.5 8.5a2.5 2.5 0 0 0 3.5 3.5L8.5 10.5M11 9l1.5-1.5A2.5 2.5 0 0 0 9 4L7.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'};
+  const kind=ty=>ty.startsWith('→')?'Rel':ty==='ID'?'ID':ty.startsWith('Number')?'Number':ty==='Email'?'Email':ty.startsWith('Date')?'Date':ty==='Time'?'Time':ty.startsWith('True')?'Bool':ty==='Password'?'Pass':'Text';
+  const label={Rel:'Relationship',ID:'Text (ID)',Number:'Number',Email:'Email',Date:'Date',Time:'Time',Bool:'True / False',Pass:'Password',Text:'Text'};
+  const A=w=>/^[AEIOU]/.test(w)?'An':'A';
+  const relText=(child,parent,k)=>k==='1 : 0 or 1'?`${A(one[parent])} ${one[parent]} can have one ${one[child]}. ${A(one[child])} ${one[child]} belongs to one ${one[parent]}.`:`${A(one[parent])} ${one[parent]} can have multiple ${child}. ${A(one[child])} ${one[child]} can only have one ${one[parent]}.`;
+  const list=SCHEMA.map(t=>{
+    const rows=D[t.c]||[];const isOpen=!shut.includes(t.c);
+    const props=t.p.map(([k,ty])=>{const kd=kind(ty);
+      if(kd==='Rel'){const parent=ty.slice(2);const r=RELS.find(x=>x[0]===parent&&x[2]===t.n);
+        return `<li class="prop rel"><span class="ti">${ICON.Rel}</span><span class="grow"><b>${esc(k)}</b> <span class="mute">→ ${esc(parent)}</span><small>${esc(relText(t.n,parent,r?r[3]:'1 : many'))}</small></span></li>`}
+      return `<li class="prop"><span class="ti">${ICON[kd]}</span><span class="grow">${esc(k)}</span><span class="tyl">${label[kd]}</span></li>`}).join('');
+    const back=RELS.filter(x=>x[0]===t.n).map(([a,v,b,k])=>{const ch=SCHEMA.find(x=>x.n===b);const fk=(ch.p.find(x=>x[1]==='→ '+a)||[''])[0];return `<li class="prop rel"><span class="ti">${ICON.Rel}</span><span class="grow"><b>${esc(b)}</b> <span class="mute">${esc(v)} · via ${esc(fk)}</span><small>${esc(relText(b,a,k))}</small></span></li>`}).join('');
+    return `<div class="coll ${sel===t.c?'on':''}"><div class="chead"><button class="ctog" data-act="dbtog" data-c="${t.c}" aria-expanded="${isOpen}" aria-label="Show or hide properties">${isOpen?'▾':'▸'}</button>
+      <button class="cname" data-act="dbsel" data-c="${t.c}"><span class="grow">${esc(t.n)}</span><span class="cnt">${rows.length} record${rows.length===1?'':'s'}</span></button></div>
+      ${isOpen?`<ul class="props">${props}${back}</ul>`:''}</div>`;
   }).join('');
-  return shell('Database',`<div class="card"><h3>Relationships</h3><div class="rels">${rels}</div></div>
-    <div class="dbgrid">${cards}</div>`,{logoutBtn:true});
+  const t=SCHEMA.find(x=>x.c===sel)||SCHEMA[0];const rows=D[t.c]||[];
+  const cols=t.p.map(x=>x[0]).filter(k=>k!=='password_hash');
+  const grid=`<div class="sheet"><div class="shead"><h3>${esc(t.n)}</h3><span class="mute">${rows.length} record${rows.length===1?'':'s'}</span></div>
+    <div class="scroll"><table class="dbt"><thead><tr>${cols.map(k=>`<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${rows.map(rw=>`<tr>${cols.map(k=>`<td>${esc(rw[k]===undefined||rw[k]===''?'—':rw[k])}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}">No records yet</td></tr>`}</tbody></table></div></div>`;
+  return shell('Database',`<div class="dbwrap"><aside class="dbside"><div class="dbtitle"><h3>Database</h3><span class="mute">${SCHEMA.length} collections</span></div>${list}</aside>${grid}</div>`,{logoutBtn:true});
 },
 profile(){
   const u=user();const edit=S.p.edit;
@@ -651,7 +675,8 @@ app.addEventListener('click',async e=>{
     const o=D.offers.find(x=>x.id===id);
     if(await ask({title:'Delete this offer?',danger:true,yes:'Delete',no:'Keep it',body:`<p style="margin:0">${esc(o.description)}. Bookings already made keep their price.</p>`})){try{await del('offers',id);toast('Offer deleted')}catch(x){toast('Could not delete. Try again.')}render()}
   }
-  else if(a==='dbrows')go('owner-db',{open:S.p.open===t.dataset.c?'':t.dataset.c});
+  else if(a==='dbsel')go('owner-db',{...S.p,sel:t.dataset.c});
+  else if(a==='dbtog'){const sh=S.p.shut||[],c=t.dataset.c;go('owner-db',{...S.p,shut:sh.includes(c)?sh.filter(x=>x!==c):[...sh,c]})}
   else if(a==='edit')go('profile',{edit:true});
   else if(a==='noedit')go('profile');
   else if(a==='delme'){
