@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmashPadel</title>
+<meta name="claude:search" content="SmashPadel is a court booking app for a four-court padel club. Players sign up, find a free court, see the price and cancellation rules, book and cancel; the owner sees all bookings and manages offers and booking rules. It looks like a mobile app in court blue with a ball-yellow accent.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f6fb,#08142b);--card:light-dark(#fff,#0f2145);--ink:light-dark(#0b1b36,#e8eef9);--mute:light-dark(#55637a,#9fb0cc);--line:light-dark(#dde4ef,#22355c);--blue:#0b4fb3;--deep:#062e6f;--ball:#dcf53b;--red:light-dark(#c62828,#ff7b7b);--ok:light-dark(#1b7a3a,#6fdc94);--warn:light-dark(#9a6200,#ffc861)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+#app{max-width:480px;margin:0 auto;min-height:100%;background:var(--bg);display:flex;flex-direction:column;position:relative}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0}
+h1{font-size:34px}h2{font-size:24px}h3{font-size:19px}
+header{background:var(--blue);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+header h2{flex:1;font-size:26px}
+header button{background:transparent;color:#fff;border:1.5px solid #ffffff88;min-height:40px;padding:0 12px;border-radius:10px;font:600 15px Barlow,sans-serif;cursor:pointer}
+main{flex:1;padding:16px;display:flex;flex-direction:column;gap:14px;padding-bottom:96px}
+nav{position:sticky;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line)}
+nav button{flex:1;min-height:58px;border:0;background:none;color:var(--mute);font:600 14px Barlow,sans-serif;cursor:pointer;border-top:3px solid transparent}
+nav button.on{color:var(--blue);border-top-color:var(--blue)}
+:root[data-theme=dark] nav button.on{color:var(--ball);border-top-color:var(--ball)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) nav button.on{color:var(--ball);border-top-color:var(--ball)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1}
+.mute{color:var(--mute);font-size:14px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:4px}
+input,select,textarea{width:100%;font:16px Barlow,sans-serif;padding:10px 12px;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+textarea{min-height:80px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid var(--ball);outline-offset:1px}
+.field{display:flex;flex-direction:column}
+.btn{min-height:46px;border:0;border-radius:12px;padding:0 18px;font:700 16px Barlow,sans-serif;cursor:pointer;background:var(--blue);color:#fff}
+.btn.ball{background:var(--ball);color:#0b1b36}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.danger{background:transparent;color:var(--red);border:1.5px solid currentColor}
+.btn.sm{min-height:40px;padding:0 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.full{width:100%}
+.err{color:var(--red);font-weight:600;font-size:14px;min-height:1em}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;border:1.5px solid currentColor}
+.s-Confirmed{color:var(--ok)}.s-Cancelled{color:var(--red)}.s-Completed{color:var(--mute)}
+.hero{background:var(--blue);color:#fff;padding:28px 20px 22px;position:relative;overflow:hidden}
+.hero p{margin:6px 0 0;color:#dfe8ff}
+.court-art{display:block;width:100%;height:auto;margin-top:18px}
+.offer{background:var(--ball);color:#0b1b36;border-radius:14px;padding:12px 14px}
+.offer b{font-family:"Barlow Condensed",sans-serif;font-size:20px}
+.slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.slot{min-height:44px;font-size:14px!important;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
+.slot.taken{background:repeating-linear-gradient(45deg,var(--line) 0 6px,transparent 6px 12px);color:var(--mute);cursor:not-allowed;text-decoration:line-through}
+.slot.past{opacity:.35;cursor:not-allowed}
+.calc{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:15px}
+.calc .tot{font-weight:700;font-size:20px;border-top:1px solid var(--line);padding-top:6px}
+.tabs{display:flex;gap:6px;overflow-x:auto}
+.tabs button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 14px Barlow,sans-serif;cursor:pointer}
+.tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.list{display:flex;flex-direction:column;gap:10px}
+.empty{text-align:center;color:var(--mute);padding:24px 8px}
+.courtcard{display:flex;gap:12px;align-items:center;cursor:pointer;text-align:start;width:100%;font:inherit;color:inherit}
+.courtcard .num{width:54px;height:54px;border-radius:12px;background:var(--blue);color:var(--ball);display:grid;place-items:center;font:700 28px "Barlow Condensed",sans-serif;flex:none}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--ok)}
+#modal{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+#modal.open{display:flex}
+#modal .box{background:var(--card);color:var(--ink);border-radius:18px;padding:18px;width:100%;max-width:456px;display:flex;flex-direction:column;gap:12px}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#0b1b36;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;display:none;z-index:30;max-width:90vw}
+.note{font-size:13px;color:var(--mute)}
+@media(prefers-reduced-motion:no-preference){.btn,.slot{transition:transform .08s}.btn:active,.slot:active{transform:scale(.98)}}
+
+.empty{grid-column:1/-1}
+/* Tablet */
+@media(min-width:700px){
+  #app{max-width:none}
+  main{padding:24px 28px 40px}
+  .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .slots{grid-template-columns:repeat(6,minmax(0,1fr))}
+  form.list,#fRules,.card.list{max-width:640px;width:100%}
+  .offer{max-width:none}
+  .welcome{display:grid;grid-template-columns:1.2fr 1fr;min-height:100vh}
+  .welcome .hero{display:flex;flex-direction:column;justify-content:center;padding:48px}
+  .welcome .hero h1{font-size:52px}
+  .welcome main{justify-content:center;max-width:460px;width:100%;margin:0 auto}
+  nav button{font-size:16px}
+}
+/* Desktop: navigation moves to a side rail */
+@media(min-width:1100px){
+  #app:has(nav){display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh}
+  #app:has(nav) header{grid-column:2;grid-row:1}
+  #app:has(nav) main{grid-column:2;grid-row:2;max-width:1240px;width:100%;padding:28px 36px 48px}
+  #app:has(nav) nav{grid-column:1;grid-row:1/3;position:sticky;top:0;height:100vh;flex-direction:column;justify-content:flex-start;border-top:0;border-inline-end:1px solid var(--line);padding-top:84px;background:var(--card)}
+  #app:has(nav) nav::before{content:"SmashPadel";position:absolute;top:22px;left:20px;font:700 28px "Barlow Condensed",sans-serif;color:var(--blue)}
+  nav button{flex:none;min-height:52px;text-align:start;padding:0 22px;border-top:0;border-inline-start:4px solid transparent}
+  nav button.on{border-inline-start-color:currentColor}
+  .cards{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  .slots{grid-template-columns:repeat(8,minmax(0,1fr))}
+  #modal{align-items:center}
+  #toast{bottom:28px}
+}
+@media(min-width:1100px){:root[data-theme=dark] #app:has(nav) nav::before{color:var(--ball)}}
+</style>
+</head>
+<body>
+<div id="app"><main><p class="mute">Loading SmashPadel…</p></main></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
+<div id="toast" role="status"></div>
+<script>
+{
+/* ---------- Data layer: claude db when available, else this browser ---------- */
+const COLS=['users','courts','bookings','cancellations','rules_versions','offers','memberships','partner_requests'];
+const D={};COLS.forEach(c=>D[c]=[]);
+let db=null,mode='local';
+const LKEY='smashpadel-data-v1';
+const saveLocal=()=>{try{localStorage.setItem(LKEY,JSON.stringify(D))}catch(e){}};
+/* A visitor who may only read the shared database (for example a teacher opening a shared link)
+   gets a private copy in their own browser, so every feature still works for them. */
+function goLocal(){if(mode==='local')return;mode='local';try{localStorage.setItem(LKEY+'-copy','1')}catch(e){}saveLocal()}
+async function dbWrite(f){
+  try{await f()}catch(e){if(e&&(e.code==='invalid_argument'||e.code==='not_granted'||e.code==='revoked')){goLocal();return}throw e}
+}
+async function put(col,obj){
+  const i=D[col].findIndex(x=>x.id===obj.id);
+  if(i>=0)D[col][i]=obj;else D[col].push(obj);
+  if(mode==='db')await dbWrite(()=>db.collection(col).doc(obj.id).set(obj));else saveLocal();
+}
+async function del(col,id){
+  D[col]=D[col].filter(x=>x.id!==id);
+  if(mode==='db')await dbWrite(()=>db.collection(col).doc(id).delete());else saveLocal();
+}
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9-]/g,'');
+async function sha(s){
+  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  catch(e){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return 'x'+h}
+}
+const pwHash=(email,pw)=>sha(email.trim().toLowerCase()+':'+pw);
+
+async function seedLocal(){
+  if(D.courts.length)return;
+  D.courts=[1,2,3,4].map(n=>({id:'court-'+n,court_id:n,court_name:'Court '+n}));
+  D.rules_versions=[{id:'rules-1',rules_version:1,price_per_hour:20,cancel_limit_hours:3,cancellation_rules:'Cancel free of charge up to 3 hours before your game. Later cancellations are marked as late cancels.',valid_from:new Date().toISOString()}];
+  const t=today();
+  D.offers=[{id:'offer-1',offer_id:'offer-1',rules_version:1,description:'Opening offer: 25% off',discount_percent:25,start_date:t,end_date:addDays(t,30)}];
+  D.users=[
+    {id:'u-owner',player_id:'u-owner',name:'Club Owner',email:'owner@smashpadel.jo',phone:'0790000001',level:'',role:'Owner',password_hash:await pwHash('owner@smashpadel.jo','owner123'),created_at:new Date().toISOString()},
+    {id:'u-player',player_id:'u-player',name:'Demo Player',email:'player@smashpadel.jo',phone:'0790000002',level:4,role:'Player',password_hash:await pwHash('player@smashpadel.jo','player123'),created_at:new Date().toISOString()}];
+  D.memberships=[{id:'m-1',membership_id:'m-1',player_id:'u-player',end_date:addDays(t,90),jofotara_invoice_no:'JF-000123'}];
+  D.partner_requests=[{id:'pr-1',request_id:'pr-1',player_id:'u-player',booking_date:addDays(t,2),start_time:'19:00',players_needed:2,status:'Open'}];
+  saveLocal();
+}
+async function initStore(){
+  try{
+    if(window.claude&&typeof claude.use==='function'){
+      db=await Promise.race([claude.use('db'),new Promise(r=>setTimeout(()=>r(null),10000))]);
+    }
+  }catch(e){db=null}
+  if(db){
+    try{
+      let canWrite=null;
+      try{const u=await Promise.race([claude.use('user'),new Promise(r=>setTimeout(()=>r(null),5000))]);if(u)canWrite=await u.can('data.write')}catch(e){}
+      let copy=false;try{copy=localStorage.getItem(LKEY+'-copy')==='1'}catch(e){}
+      if(canWrite===false||copy){
+        /* read-only visitor: start from their saved copy, or from the shared data */
+        let saved=null;try{saved=copy&&JSON.parse(localStorage.getItem(LKEY))}catch(e){}
+        if(saved){COLS.forEach(c=>{if(Array.isArray(saved[c]))D[c]=saved[c]})}
+        else{const snaps=await Promise.all(COLS.map(c=>db.collection(c).get()));snaps.forEach((s,i)=>D[COLS[i]]=s.docs.map(d=>({...d.data(),id:d.id})))}
+        if(!D.courts.length)await seedLocal();
+        mode='db';goLocal();return;
+      }
+      const snaps=await Promise.all(COLS.map(c=>db.collection(c).get()));
+      snaps.forEach((s,i)=>D[COLS[i]]=s.docs.map(d=>({...d.data(),id:d.id})));
+      mode='db';
+      COLS.forEach(c=>db.collection(c).onSnapshot(s=>{if(s.metadata.fromCache||mode!=='db')return;D[c]=s.docs.map(d=>({...d.data(),id:d.id}));liveRefresh()},()=>{}));
+      return;
+    }catch(e){db=null}
+  }
+  try{const j=localStorage.getItem(LKEY);if(j){const o=JSON.parse(j);COLS.forEach(c=>{if(Array.isArray(o[c]))D[c]=o[c]})}}catch(e){}
+  await seedLocal();
+}
+
+/* ---------- Helpers ---------- */
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>ymd(new Date());
+const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d+n))};
+const toMin=t=>{const[h,m]=t.split(':').map(Number);return h*60+m};
+const toTime=m=>pad(Math.floor(m/60))+':'+pad(m%60);
+const hm=t=>{const m=toMin(t);if(m>=CLOSE)return 'midnight';const h=Math.floor(m/60)%24;return (h%12||12)+':'+pad(m%60)+(h<12?' am':' pm')};
+const at=(date,time)=>{const[y,mo,d]=date.split('-').map(Number);const m=toMin(time);return new Date(y,mo-1,d,0,m)};
+const niceDate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
+const jod=n=>Number(n).toFixed(2)+' JOD';
+const OPEN=8*60,CLOSE=24*60;
+const user=()=>D.users.find(u=>u.id===S.uid);
+const courtName=id=>(D.courts.find(c=>c.id===id)||{}).court_name||'Court';
+const currentRules=()=>[...D.rules_versions].sort((a,b)=>b.rules_version-a.rules_version)[0];
+const rulesOf=v=>D.rules_versions.find(r=>r.rules_version===v);
+const activeOffers=date=>D.offers.filter(o=>o.start_date<=date&&date<=o.end_date);
+const bestOffer=date=>activeOffers(date).sort((a,b)=>b.discount_percent-a.discount_percent)[0];
+const sortedCourts=()=>[...D.courts].sort((a,b)=>a.court_id-b.court_id);
+
+/* FR-02 overlap rule from Lab 05 pseudocode: starts before end_time AND ends after start_time */
+function courtFree(court,date,start,end,ignoreId){
+  return !D.bookings.some(b=>b.id!==ignoreId&&b.court_id===court&&b.booking_date===date&&b.status==='Confirmed'&&toMin(b.start_time)<toMin(end)&&toMin(b.end_time)>toMin(start));
+}
+function calc(date,start,hours){
+  const r=currentRules();if(!r)return null;
+  const o=bestOffer(date);const base=r.price_per_hour*hours;const disc=o?base*o.discount_percent/100:0;
+  return {r,o,base,disc,price:Math.round((base-disc)*100)/100};
+}
+/* EFSM: Confirmed -> Completed when now >= end_time */
+async function completePast(){
+  const now=new Date();
+  for(const b of D.bookings.filter(b=>b.status==='Confirmed'&&at(b.booking_date,b.end_time)<=now)){
+    try{await put('bookings',{...b,status:'Completed'})}catch(e){}
+  }
+}
+
+/* ---------- UI shell ---------- */
+const S={uid:null,screen:'welcome',p:{}};
+try{S.uid=localStorage.getItem('smashpadel-session')}catch(e){}
+const app=document.getElementById('app');
+const modal=document.getElementById('modal'),mbox=document.getElementById('mbox');
+function toast(t){const el=document.getElementById('toast');el.textContent=t;el.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>el.style.display='none',2600)}
+function ask({title,body,yes='Yes',no='Cancel',danger=false}){
+  return new Promise(res=>{
+    mbox.innerHTML=`<h2>${esc(title)}</h2><div>${body}</div><div class="row"><button class="btn ghost grow" id="mNo">${esc(no)}</button><button class="btn ${danger?'danger':'ball'} grow" id="mYes">${esc(yes)}</button></div>`;
+    modal.classList.add('open');document.getElementById('mYes').focus();
+    const done=v=>{modal.classList.remove('open');mbox.innerHTML='';res(v)};
+    document.getElementById('mYes').onclick=()=>done(true);document.getElementById('mNo').onclick=()=>done(false);
+  });
+}
+function go(screen,p={}){S.screen=screen;S.p=p;render();window.scrollTo(0,0)}
+function homeFor(u){return u.role==='Owner'?'owner-bookings':'player-courts'}
+function logout(){S.uid=null;try{localStorage.removeItem('smashpadel-session')}catch(e){};go('welcome')}
+function liveRefresh(){
+  const a=document.activeElement;
+  if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){if(['player-courts','owner-bookings'].includes(S.screen))refreshList();return}
+  if(modal.classList.contains('open'))return;
+  if(['player-courts','court','my-bookings','owner-bookings','owner-offers','owner-rules','profile'].includes(S.screen))render();
+}
+
+const NAV={
+  Player:[['player-courts','Courts'],['my-bookings','My bookings'],['profile','Profile']],
+  Owner:[['owner-bookings','Bookings'],['owner-offers','Offers'],['owner-rules','Rules'],['profile','Profile']]
+};
+function shell(title,body,{back=null,logoutBtn=false}={}){
+  const u=user();
+  const nav=u?`<nav>${NAV[u.role].map(([s,l])=>`<button data-go="${s}" class="${S.screen===s?'on':''}">${l}</button>`).join('')}</nav>`:'';
+  return `<header>${back?`<button data-go="${back}" aria-label="Back">‹ Back</button>`:''}<h2>${esc(title)}</h2>${logoutBtn?'<button data-act="logout">Log out</button>':''}</header><main>${body}</main>${nav}`;
+}
+
+/* ---------- Screens ---------- */
+const courtSvg=`<svg class="court-art" viewBox="0 0 400 150" role="img" aria-label="Padel court from above"><rect x="10" y="10" width="380" height="130" rx="6" fill="#1565d8" stroke="#fff" stroke-width="3"/><line x1="200" y1="6" x2="200" y2="144" stroke="#dcf53b" stroke-width="4"/><line x1="80" y1="10" x2="80" y2="140" stroke="#fff" stroke-width="2"/><line x1="320" y1="10" x2="320" y2="140" stroke="#fff" stroke-width="2"/><line x1="80" y1="75" x2="320" y2="75" stroke="#fff" stroke-width="2"/><circle cx="262" cy="46" r="9" fill="#dcf53b"/></svg>`;
+
+const screens={
+welcome(){
+  return `<div class="welcome"><section class="hero"><h1>SmashPadel</h1><p>Book one of our 4 courts in seconds. No more waiting for a WhatsApp reply.</p>${courtSvg}</section>
+  <main><button class="btn ball full" data-go="login">Log in</button><button class="btn ghost full" data-go="signup">Sign up</button>
+  <p class="note">Demo accounts: player@smashpadel.jo / player123 and owner@smashpadel.jo / owner123</p></main></div>`;
+},
+login(){
+  return shell('Log in',`<form id="fLogin" class="list" novalidate>
+    <div class="field"><label for="le">Email</label><input id="le" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required></div>
+    <p class="err" id="lerr"></p><button class="btn ball full">Log in</button></form>
+    <p class="mute">No account? <button class="btn ghost sm" data-go="signup">Sign up</button></p>`,{back:'welcome'});
+},
+signup(){
+  return shell('Sign up',`<form id="fSignup" class="list" novalidate>
+    <div class="field"><label for="sn">Full name</label><input id="sn" autocomplete="name" required></div>
+    <div class="field"><label for="se">Email</label><input id="se" type="email" autocomplete="email" required></div>
+    <div class="field"><label for="sph">Phone</label><input id="sph" type="tel" autocomplete="tel" placeholder="07XXXXXXXX" required></div>
+    <div class="field"><label for="sr">I am a</label><select id="sr"><option>Player</option><option>Owner</option></select></div>
+    <div class="field" id="slw"><label for="sl">My level (1 beginner to 7 pro)</label><select id="sl">${[1,2,3,4,5,6,7].map(n=>`<option ${n===3?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="field"><label for="sp">Password (6 or more characters)</label><input id="sp" type="password" autocomplete="new-password" required></div>
+    <p class="err" id="serr"></p><button class="btn ball full">Create account</button></form>`,{back:'welcome'});
+},
+'player-courts'(){
+  const u=user();const date=S.p.date||today();const band=S.p.band||'all';const q=S.p.q||'';
+  const bands={all:[OPEN,CLOSE,'Any time'],b4:[OPEN,16*60,'Before 4 pm'],e1:[16*60,19*60,'4–7 pm'],e2:[19*60,22*60,'7–10 pm'],late:[22*60,CLOSE,'After 10 pm']};
+  const [from,to]=bands[band];
+  const nowMin=date===today()?(new Date().getHours()*60+new Date().getMinutes()):-1;
+  const courts=sortedCourts().filter(c=>c.court_name.toLowerCase().includes(q.toLowerCase()));
+  const offers=activeOffers(date);
+  const cards=courts.map(c=>{
+    let free=0,total=0;
+    for(let m=from;m<to;m+=60){total++;if(m>nowMin&&courtFree(c.id,date,toTime(m),toTime(Math.min(m+60,CLOSE))))free++}
+    return `<button class="card courtcard" data-act="court" data-id="${esc(c.id)}"><span class="num">${esc(c.court_id)}</span><span class="grow"><h3>${esc(c.court_name)}</h3><span class="mute">${free} of ${total} hours free · ${esc(bands[band][2])}</span><span class="bar"><i style="width:${total?Math.round(free/total*100):0}%"></i></span></span><span aria-hidden="true">›</span></button>`;
+  }).join('')||'<p class="empty">No court matches your search.</p>';
+  return shell('Hi '+(u.name.split(' ')[0]),`
+    ${offers.map(o=>`<div class="offer"><b>${esc(o.discount_percent)}% off</b> · ${esc(o.description)}<div class="note" style="color:#0b1b36">Until ${esc(niceDate(o.end_date))}</div></div>`).join('')}
+    <div class="grid2"><div class="field"><label for="fd">Date</label><input id="fd" type="date" min="${today()}" value="${esc(date)}"></div>
+    <div class="field"><label for="fb">Time</label><select id="fb">${Object.entries(bands).map(([k,v])=>`<option value="${k}" ${k===band?'selected':''}>${v[2]}</option>`).join('')}</select></div></div>
+    <div class="field"><label for="fq">Search courts</label><input id="fq" type="search" placeholder="e.g. Court 2" value="${esc(q)}"></div>
+    <div class="list cards" id="lst">${cards}</div>`,{logoutBtn:true});
+},
+court(){
+  const c=D.courts.find(x=>x.id===S.p.id);if(!c)return screens['player-courts']();
+  const date=S.p.date||today();const r=currentRules();
+  const now=new Date();
+  let slots='';
+  let hidden=0;
+  for(let m=OPEN;m<CLOSE;m+=30){
+    const t=toTime(m);if(at(date,t)<=now){hidden++;continue}
+    const taken=!courtFree(c.id,date,t,toTime(m+30));
+    slots+=`<button class="slot ${taken?'taken':''}" ${taken?'disabled':''} data-act="pick" data-t="${t}" aria-label="${hm(t)} ${taken?'booked':'free'}">${hm(t)}</button>`;
+  }
+  return shell(c.court_name,`
+    <div class="card"><div class="row"><span class="grow"><h3>${esc(niceDate(date))}</h3><span class="mute">Open 8 am to midnight · ${r?esc(jod(r.price_per_hour))+' an hour':'Prices not set yet'}</span>${bestOffer(date)?`<div class="note"><b>${esc(bestOffer(date).description)}</b> is on: ${esc(bestOffer(date).discount_percent)}% off the price on this date</div>`:''}</span></div>
+    <div class="field" style="margin-top:10px"><label for="cd">Change date</label><input id="cd" type="date" min="${today()}" value="${esc(date)}"></div></div>
+    <p class="mute">Tap a free start time. Striped times are already booked.${hidden&&date===today()?' Times earlier today have passed and are not shown.':''}</p>
+    ${slots?`<div class="slots">${slots}</div>`:'<p class="empty">No more times today. Pick another date.</p>'}`,{back:'player-courts'});
+},
+book(){
+  const p=S.p;const c=D.courts.find(x=>x.id===p.id)||sortedCourts()[0];
+  const date=p.date||today(),start=p.start||'18:00',hours=p.hours||1;
+  const opts=[];for(let m=OPEN;m<CLOSE;m+=30)opts.push(toTime(m));
+  return shell('Book a court',`<form id="fBook" class="list" novalidate>
+    <div class="field"><label for="bc">Court</label><select id="bc">${sortedCourts().map(x=>`<option value="${esc(x.id)}" ${x.id===c.id?'selected':''}>${esc(x.court_name)}</option>`).join('')}</select></div>
+    <div class="grid2"><div class="field"><label for="bd">Date</label><input id="bd" type="date" min="${today()}" value="${esc(date)}"></div>
+    <div class="field"><label for="bs">Start time</label><select id="bs">${opts.map(t=>`<option value="${t}" ${t===start?'selected':''}>${hm(t)}</option>`).join('')}</select></div></div>
+    <div class="field"><label for="bh">How long</label><select id="bh">${[[1,'1 hour'],[1.5,'1.5 hours'],[2,'2 hours']].map(([v,l])=>`<option value="${v}" ${v==hours?'selected':''}>${l}</option>`).join('')}</select></div>
+    <div class="card" id="bcalc"></div>
+    <p class="err" id="berr"></p>
+    <button class="btn ball full" id="bgo">Book court</button></form>`,{back:'court'});
+},
+'my-bookings'(){
+  const u=user();const tab=S.p.tab||'up';const now=new Date();
+  const mine=D.bookings.filter(b=>b.player_id===u.id);
+  const up=mine.filter(b=>b.status==='Confirmed').sort((a,b)=>(a.booking_date+a.start_time).localeCompare(b.booking_date+b.start_time));
+  const past=mine.filter(b=>b.status!=='Confirmed').sort((a,b)=>(b.booking_date+b.start_time).localeCompare(a.booking_date+a.start_time));
+  const list=(tab==='up'?up:past).map(b=>{
+    const canCancel=b.status==='Confirmed'&&at(b.booking_date,b.start_time)>now;
+    return `<div class="card"><div class="row"><span class="grow"><h3>${esc(courtName(b.court_id))} · ${esc(niceDate(b.booking_date))}</h3>
+    <span class="mute">${esc(hm(b.start_time))}–${esc(hm(b.end_time))} · ${esc(jod(b.price))} · rules v${esc(b.rules_version)}</span></span>
+    <span class="pill s-${esc(b.status)}">${esc(b.status)}</span></div>
+    ${b.late_cancel?'<p class="note" style="margin:6px 0 0">Late cancel</p>':''}
+    ${canCancel?`<button class="btn danger sm" style="margin-top:10px" data-act="cancel" data-id="${esc(b.id)}">Cancel booking</button>`:''}</div>`;
+  }).join('')||`<p class="empty">${tab==='up'?'No upcoming bookings. Find a court to book one.':'Nothing here yet.'}</p>`;
+  return shell('My bookings',`<div class="tabs"><button data-act="tab" data-v="up" class="${tab==='up'?'on':''}">Upcoming (${up.length})</button><button data-act="tab" data-v="past" class="${tab==='past'?'on':''}">Past and cancelled (${past.length})</button></div>
+    <div class="list cards">${list}</div>`,{logoutBtn:true});
+},
+'owner-bookings'(){
+  const f=S.p;const date=f.date??'';const court=f.court||'';const st=f.status||'';const q=(f.q||'').toLowerCase();
+  const rows=D.bookings.filter(b=>(!date||b.booking_date===date)&&(!court||b.court_id===court)&&(!st||b.status===st)&&(!q||((D.users.find(u=>u.id===b.player_id)||{}).name||'').toLowerCase().includes(q)))
+    .sort((a,b)=>(b.booking_date+b.start_time).localeCompare(a.booking_date+a.start_time));
+  const now=new Date();
+  const conf=D.bookings.filter(b=>b.status==='Confirmed').length;
+  const todayN=D.bookings.filter(b=>b.status==='Confirmed'&&b.booking_date===today()).length;
+  const list=rows.map(b=>{const pl=D.users.find(u=>u.id===b.player_id);const cx=D.cancellations.find(c=>c.booking_id===b.id);
+    return `<div class="card"><div class="row"><span class="grow"><h3>${esc(courtName(b.court_id))} · ${esc(niceDate(b.booking_date))} · ${esc(hm(b.start_time))}–${esc(hm(b.end_time))}</h3>
+    <span class="mute">${esc(pl?pl.name:'Deleted account')}${pl?' · '+esc(pl.phone):''} · ${esc(jod(b.price))} · rules v${esc(b.rules_version)}</span>
+    ${cx?`<div class="note">Cancelled ${esc(new Date(cx.cancelled_at).toLocaleString('en-GB'))}${cx.same_day_cancellation?' · same day':''}${b.late_cancel?' · late cancel':''}</div>`:''}</span>
+    <span class="pill s-${esc(b.status)}">${esc(b.status)}</span></div>
+    ${b.status==='Confirmed'&&at(b.booking_date,b.start_time)>now?`<button class="btn danger sm" style="margin-top:10px" data-act="cancel" data-id="${esc(b.id)}">Cancel for player</button>`:''}</div>`}).join('')||'<p class="empty">No bookings match these filters.</p>';
+  return shell('Bookings',`<div class="grid2"><div class="card"><h1>${todayN}</h1><span class="mute">Confirmed today</span></div><div class="card"><h1>${conf}</h1><span class="mute">Confirmed in total</span></div></div>
+    <div class="grid2"><div class="field"><label for="od">Date</label><input id="od" type="date" value="${esc(date)}"></div>
+    <div class="field"><label for="oc">Court</label><select id="oc"><option value="">All courts</option>${sortedCourts().map(c=>`<option value="${esc(c.id)}" ${c.id===court?'selected':''}>${esc(c.court_name)}</option>`).join('')}</select></div>
+    <div class="field"><label for="os">Status</label><select id="os">${['','Confirmed','Cancelled','Completed'].map(s=>`<option value="${s}" ${s===st?'selected':''}>${s||'All'}</option>`).join('')}</select></div>
+    <div class="field"><label for="oq">Player name</label><input id="oq" type="search" value="${esc(f.q||'')}"></div></div>
+    <p class="note">Bookings are kept as records and can't be edited or deleted (NFR-05). You can cancel an upcoming one for a player.</p>
+    <div id="lst"><div class="list cards">${list}</div></div>`,{logoutBtn:true});
+},
+'owner-offers'(){
+  const t=today();
+  const list=[...D.offers].sort((a,b)=>b.start_date.localeCompare(a.start_date)).map(o=>{
+    const live=o.start_date<=t&&t<=o.end_date;
+    return `<div class="card"><div class="row"><span class="grow"><h3>${esc(o.description)}</h3><span class="mute">${esc(o.discount_percent)}% off · ${esc(niceDate(o.start_date))} to ${esc(niceDate(o.end_date))}</span></span><span class="pill ${live?'s-Confirmed':'s-Completed'}">${live?'Live':o.end_date<t?'Ended':'Upcoming'}</span></div>
+    <div class="row" style="margin-top:10px"><button class="btn ghost sm" data-act="editOffer" data-id="${esc(o.id)}">Edit</button><button class="btn danger sm" data-act="delOffer" data-id="${esc(o.id)}">Delete</button></div></div>`}).join('')||'<p class="empty">No offers yet.</p>';
+  return shell('Offers',`<button class="btn ball full" data-go="offer-form">+ Add offer</button><div class="list cards">${list}</div>`,{logoutBtn:true});
+},
+'offer-form'(){
+  const o=D.offers.find(x=>x.id===S.p.id)||{description:'',discount_percent:10,start_date:today(),end_date:addDays(today(),7)};
+  return shell(S.p.id?'Edit offer':'New offer',`<form id="fOffer" class="list" novalidate>
+    <div class="field"><label for="ot">Description</label><input id="ot" value="${esc(o.description)}" placeholder="e.g. Weekday mornings 20% off" required></div>
+    <div class="field"><label for="op">Discount (%)</label><input id="op" type="number" min="1" max="100" value="${esc(o.discount_percent)}" required></div>
+    <div class="grid2"><div class="field"><label for="o1">Starts</label><input id="o1" type="date" value="${esc(o.start_date)}"></div><div class="field"><label for="o2">Ends</label><input id="o2" type="date" value="${esc(o.end_date)}"></div></div>
+    <p class="note">Offers change the price of new bookings only. Bookings already made keep their price (FR-11).</p>
+    <p class="err" id="oerr"></p><button class="btn ball full">Save offer</button></form>`,{back:'owner-offers'});
+},
+'owner-rules'(){
+  const r=currentRules();
+  const hist=[...D.rules_versions].sort((a,b)=>b.rules_version-a.rules_version).map(v=>`<div class="card"><div class="row"><h3 class="grow">Version ${esc(v.rules_version)}</h3>${v===r?'<span class="pill s-Confirmed">Current</span>':''}</div>
+    <span class="mute">${esc(jod(v.price_per_hour))} an hour · cancel limit ${esc(v.cancel_limit_hours)} h · from ${esc(new Date(v.valid_from).toLocaleString('en-GB'))}</span><p style="margin:6px 0 0">${esc(v.cancellation_rules)}</p></div>`).join('');
+  return shell('Booking rules',`<form id="fRules" class="card list" novalidate><h3>${r?'Change the rules':'Set the first rules'}</h3>
+    <div class="grid2"><div class="field"><label for="rp">Price an hour (JOD)</label><input id="rp" type="number" min="1" step="0.5" value="${esc(r?r.price_per_hour:20)}"></div>
+    <div class="field"><label for="rl">Cancel limit (hours)</label><input id="rl" type="number" min="0" step="1" value="${esc(r?r.cancel_limit_hours:3)}"></div></div>
+    <div class="field"><label for="rt">Cancellation rules shown to players</label><textarea id="rt">${esc(r?r.cancellation_rules:'')}</textarea></div>
+    <p class="note">Saving makes a new rules version. Only new bookings use it (FR-11).</p>
+    <p class="err" id="rerr"></p><button class="btn ball full">Save as new version</button></form>
+    <h3>History</h3><div class="list cards">${hist||'<p class="empty">No rules yet. Players cannot book until you set them.</p>'}</div>`,{logoutBtn:true});
+},
+profile(){
+  const u=user();const edit=S.p.edit;
+  const body=edit?`<form id="fProfile" class="list" novalidate>
+    <div class="field"><label for="pn">Full name</label><input id="pn" value="${esc(u.name)}" required></div>
+    <div class="field"><label for="pe">Email</label><input id="pe" type="email" value="${esc(u.email)}" required></div>
+    <div class="field"><label for="pp">Phone</label><input id="pp" type="tel" value="${esc(u.phone)}" required></div>
+    ${u.role==='Player'?`<div class="field"><label for="pl">Level (1 to 7)</label><select id="pl">${[1,2,3,4,5,6,7].map(n=>`<option ${n==u.level?'selected':''}>${n}</option>`).join('')}</select></div>`:''}
+    <div class="field"><label for="pw">New password (leave empty to keep)</label><input id="pw" type="password" autocomplete="new-password"></div>
+    <p class="err" id="perr"></p><div class="row"><button type="button" class="btn ghost grow" data-act="noedit">Cancel</button><button class="btn ball grow">Save changes</button></div></form>`
+  :`<div class="card list"><div><span class="mute">Name</span><h3>${esc(u.name)}</h3></div><div><span class="mute">Email</span><div>${esc(u.email)}</div></div><div><span class="mute">Phone</span><div>${esc(u.phone)}</div></div>
+    <div><span class="mute">Role</span><div>${esc(u.role)}</div></div>${u.role==='Player'?`<div><span class="mute">Level</span><div>${esc(u.level)}</div></div>`:''}${(()=>{const m=D.memberships.filter(x=>x.player_id===u.id).sort((a,b)=>b.end_date.localeCompare(a.end_date))[0];return m?`<div><span class="mute">Membership</span><div>Valid until ${esc(niceDate(m.end_date))}</div></div>`:''})()}</div>
+    <button class="btn ball full" data-act="edit">Edit my details</button><button class="btn danger full" data-act="delme">Delete my account</button>`;
+  return shell('Profile',body,{logoutBtn:true});
+}
+};
+
+/* ---------- Render and behaviour ---------- */
+function render(){
+  const u=user();
+  if(!u&&!['welcome','login','signup'].includes(S.screen))S.screen='welcome';
+  if(u&&['welcome','login','signup'].includes(S.screen))S.screen=homeFor(u);
+  const ownerOnly=['owner-bookings','owner-offers','offer-form','owner-rules'],playerOnly=['player-courts','court','book','my-bookings'];
+  if(u&&u.role==='Owner'&&playerOnly.includes(S.screen))S.screen='owner-bookings';
+  if(u&&u.role==='Player'&&ownerOnly.includes(S.screen))S.screen='player-courts'; /* NFR-03 */
+  app.innerHTML=screens[S.screen]();
+  after[S.screen]&&after[S.screen]();
+}
+/* Filters redraw only the list, so the field being typed in keeps its focus and cursor */
+function refreshList(){
+  const tmp=document.createElement('template');tmp.innerHTML=screens[S.screen]();
+  const nl=tmp.content.getElementById('lst'),ol=document.getElementById('lst');
+  if(nl&&ol)ol.replaceWith(nl);
+}
+const after={
+  'player-courts'(){
+    const fd=document.getElementById('fd'),fb=document.getElementById('fb'),fq=document.getElementById('fq');
+    const up=()=>{S.p={date:fd.value||today(),band:fb.value,q:fq.value};refreshList()};
+    fd.onchange=up;fb.onchange=up;fq.oninput=up;
+  },
+  court(){document.getElementById('cd').onchange=e=>go('court',{...S.p,date:e.target.value||today()})},
+  book(){
+    const f=id=>document.getElementById(id);
+    const read=()=>({court:f('bc').value,date:f('bd').value,start:f('bs').value,hours:Number(f('bh').value)});
+    const upd=()=>{
+      const v=read();const end=toMin(v.start)+v.hours*60;const box=f('bcalc'),err=f('berr'),btn=f('bgo');
+      const k=v.date?calc(v.date,v.start,v.hours):null;
+      if(!k){box.innerHTML='<p class="mute">The club has not set prices yet.</p>';btn.disabled=true;return}
+      box.innerHTML=`<div class="calc"><span>${v.hours} h × ${esc(jod(k.r.price_per_hour))}</span><span>${esc(jod(k.base))}</span>
+        ${k.o?`<span>${esc(k.o.description)} (−${esc(k.o.discount_percent)}%)</span><span>−${esc(jod(k.disc))}</span>`:''}
+        <span class="tot">Total</span><span class="tot">${esc(jod(k.price))}</span></div><p class="note" style="margin:8px 0 0"><b>Cancellation rules:</b> ${esc(k.r.cancellation_rules)}</p>`;
+      let msg='';
+      if(!v.date)msg='Pick a date.';
+      else if(end>CLOSE)msg='The club closes at midnight. Pick an earlier start or a shorter game.';
+      else if(at(v.date,v.start)<=new Date())msg='That time has already passed.';
+      else if(!courtFree(v.court,v.date,v.start,toTime(end)))msg=courtName(v.court)+' is not available at that time.';
+      err.textContent=msg;btn.disabled=!!msg;
+    };
+    ['bc','bd','bs','bh'].forEach(id=>f(id).onchange=upd);upd();
+    f('fBook').onsubmit=async e=>{
+      e.preventDefault();const v=read();const end=toTime(toMin(v.start)+v.hours*60);const k=calc(v.date,v.start,v.hours);
+      S.p={id:v.court,date:v.date,start:v.start,hours:v.hours};
+      const ok=await ask({title:'Confirm this booking?',yes:'Yes, book it',no:'No',body:`<p style="margin:0"><b>${esc(courtName(v.court))}</b>, ${esc(niceDate(v.date))}, ${esc(hm(v.start))}–${esc(hm(end))}</p><p style="margin:6px 0 0">Price: <b>${esc(jod(k.price))}</b></p><p class="note" style="margin:6px 0 0">${esc(k.r.cancellation_rules)}</p>`});
+      if(!ok){toast('Booking not made');return}
+      if(!courtFree(v.court,v.date,v.start,end)){f('berr').textContent='Sorry, someone else just booked this court. Pick another time.';f('bgo').disabled=true;return}
+      const id=uid();
+      try{await put('bookings',{id,booking_id:id,player_id:S.uid,court_id:v.court,rules_version:k.r.rules_version,booking_date:v.date,start_time:v.start,end_time:end,price:k.price,status:'Confirmed',late_cancel:false,booked_at:new Date().toISOString()})}
+      catch(x){f('berr').textContent='Could not save the booking. Try again.';return}
+      toast(courtName(v.court)+' booked on '+niceDate(v.date)+' from '+hm(v.start)+' to '+hm(end));go('my-bookings');
+    };
+  },
+  login(){
+    document.getElementById('fLogin').onsubmit=async e=>{
+      e.preventDefault();const em=le.value.trim().toLowerCase(),pw=lp.value;const err=document.getElementById('lerr');
+      if(!em||!pw){err.textContent='Enter your email and password.';return}
+      const u=D.users.find(x=>x.email===em);
+      if(!u||u.password_hash!==await pwHash(em,pw)){err.textContent='Wrong email or password.';return}
+      S.uid=u.id;try{localStorage.setItem('smashpadel-session',u.id)}catch(x){}
+      go(homeFor(u)); /* one link per role */
+    };
+    const le=document.getElementById('le'),lp=document.getElementById('lp');
+  },
+  signup(){
+    const g=id=>document.getElementById(id);
+    g('sr').onchange=()=>g('slw').style.display=g('sr').value==='Player'?'':'none';
+    g('fSignup').onsubmit=async e=>{
+      e.preventDefault();const err=g('serr');
+      const name=g('sn').value.trim(),email=g('se').value.trim().toLowerCase(),phone=g('sph').value.trim(),role=g('sr').value,pw=g('sp').value;
+      if(!name||!email||!phone||!pw){err.textContent='Fill in every field.';return}
+      if(!/^\S+@\S+\.\S+$/.test(email)){err.textContent='Enter a valid email.';return}
+      if(!/^[0-9+ ]{9,15}$/.test(phone)){err.textContent='Enter a valid phone number.';return}
+      if(pw.length<6){err.textContent='The password needs 6 or more characters.';return}
+      if(D.users.some(u=>u.email===email)){err.textContent='An account with this email already exists.';return}
+      const id=uid();
+      try{await put('users',{id,player_id:id,name,email,phone,role,level:role==='Player'?Number(g('sl').value):'',password_hash:await pwHash(email,pw),created_at:new Date().toISOString()})}
+      catch(x){err.textContent='Could not create the account. Try again.';return}
+      S.uid=id;try{localStorage.setItem('smashpadel-session',id)}catch(x){}
+      toast('Welcome to SmashPadel, '+name.split(' ')[0]);go(homeFor({role}));
+    };
+  },
+  'owner-bookings'(){
+    const od=document.getElementById('od'),oc=document.getElementById('oc'),os=document.getElementById('os'),oq=document.getElementById('oq');
+    const up=()=>{S.p={date:od.value,court:oc.value,status:os.value,q:oq.value};refreshList()};
+    od.onchange=od.oninput=up;oc.onchange=up;os.onchange=up;oq.oninput=up;
+  },
+  'offer-form'(){
+    const g=id=>document.getElementById(id);
+    g('fOffer').onsubmit=async e=>{
+      e.preventDefault();const err=g('oerr');
+      const description=g('ot').value.trim(),pct=Number(g('op').value),s=g('o1').value,en=g('o2').value;
+      if(!description){err.textContent='Add a description.';return}
+      if(!(pct>=1&&pct<=100)){err.textContent='The discount must be 1 to 100%.';return}
+      if(!s||!en||en<s){err.textContent='The end date must be on or after the start date.';return}
+      const old=D.offers.find(x=>x.id===S.p.id);const id=old?old.id:uid();const r=currentRules();
+      try{await put('offers',{id,offer_id:id,rules_version:old?old.rules_version:(r?r.rules_version:1),description,discount_percent:pct,start_date:s,end_date:en})}
+      catch(x){err.textContent='Could not save. Try again.';return}
+      toast(old?'Offer updated':'Offer added');go('owner-offers');
+    };
+  },
+  'owner-rules'(){
+    const g=id=>document.getElementById(id);
+    g('fRules').onsubmit=async e=>{
+      e.preventDefault();const err=g('rerr');
+      const price=Number(g('rp').value),lim=Number(g('rl').value),txt=g('rt').value.trim();
+      if(!(price>0)){err.textContent='Enter a price above 0.';return}
+      if(!(lim>=0)){err.textContent='Enter a cancel limit of 0 or more hours.';return}
+      if(!txt){err.textContent='Write the cancellation rules players will see.';return}
+      const r=currentRules();
+      if(r&&r.price_per_hour===price&&r.cancel_limit_hours===lim&&r.cancellation_rules===txt){err.textContent='Nothing changed.';return}
+      const v=(r?r.rules_version:0)+1;
+      try{await put('rules_versions',{id:'rules-'+v,rules_version:v,price_per_hour:price,cancel_limit_hours:lim,cancellation_rules:txt,valid_from:new Date().toISOString()})}
+      catch(x){err.textContent='Could not save. Try again.';return}
+      toast('Rules version '+v+' is now live');render();
+    };
+  },
+  profile(){
+    const g=id=>document.getElementById(id);const f=g('fProfile');if(!f)return;
+    f.onsubmit=async e=>{
+      e.preventDefault();const u=user();const err=g('perr');
+      const name=g('pn').value.trim(),email=g('pe').value.trim().toLowerCase(),phone=g('pp').value.trim(),pw=g('pw').value;
+      if(!name||!email||!phone){err.textContent='Name, email and phone are needed.';return}
+      if(!/^\S+@\S+\.\S+$/.test(email)){err.textContent='Enter a valid email.';return}
+      if(!/^[0-9+ ]{9,15}$/.test(phone)){err.textContent='Enter a valid phone number.';return}
+      if(D.users.some(x=>x.email===email&&x.id!==u.id)){err.textContent='Another account uses this email.';return}
+      if(pw&&pw.length<6){err.textContent='The new password needs 6 or more characters.';return}
+      if(email!==u.email&&!pw){err.textContent='Enter a new password when you change your email.';return}
+      const nu={...u,name,email,phone};if(u.role==='Player')nu.level=Number(g('pl').value);if(pw)nu.password_hash=await pwHash(email,pw);
+      try{await put('users',nu)}catch(x){err.textContent='Could not save. Try again.';return}
+      toast('Details saved');go('profile');
+    };
+  }
+};
+
+async function cancelBooking(id){
+  const b=D.bookings.find(x=>x.id===id);if(!b)return;
+  const r=rulesOf(b.rules_version)||currentRules();
+  const hoursToStart=(at(b.booking_date,b.start_time)-new Date())/36e5;
+  const late=r?hoursToStart<r.cancel_limit_hours:false;
+  const forOwner=user().role==='Owner';
+  const ok=await ask({title:'Cancel this booking?',danger:true,yes:'Yes, cancel',no:'Keep it',body:`<p style="margin:0">${esc(courtName(b.court_id))}, ${esc(niceDate(b.booking_date))}, ${esc(hm(b.start_time))}–${esc(hm(b.end_time))}</p>${late&&!forOwner?`<p class="err" style="margin:8px 0 0">This is less than ${esc(r.cancel_limit_hours)} hours before your game, so it will be marked as a late cancel.</p>`:''}`});
+  if(!ok)return;
+  const cid=uid();
+  try{
+    await put('bookings',{...b,status:'Cancelled',late_cancel:forOwner?false:late});
+    await put('cancellations',{id:cid,cancellation_id:cid,booking_id:b.id,cancelled_at:new Date().toISOString(),same_day_cancellation:b.booking_date===today(),cancelled_by:forOwner?'Owner':'Player'});
+  }catch(x){toast('Could not cancel. Try again.');return}
+  toast('Booking cancelled. '+courtName(b.court_id)+' is free again.');render();
+}
+
+app.addEventListener('click',async e=>{
+  const t=e.target.closest('[data-go],[data-act]');if(!t)return;
+  if(t.dataset.go){e.preventDefault();const s=t.dataset.go;
+    if(s==='court')go('court',{id:S.p.id,date:S.p.date});else go(s);return}
+  const a=t.dataset.act,id=t.dataset.id;
+  if(a==='logout')logout();
+  else if(a==='court'){const d=S.p.date||today();go('court',{id,date:d})}
+  else if(a==='pick')go('book',{id:S.p.id,date:S.p.date||today(),start:t.dataset.t,hours:1});
+  else if(a==='tab')go('my-bookings',{tab:t.dataset.v});
+  else if(a==='cancel')cancelBooking(id);
+  else if(a==='editOffer')go('offer-form',{id});
+  else if(a==='delOffer'){
+    const o=D.offers.find(x=>x.id===id);
+    if(await ask({title:'Delete this offer?',danger:true,yes:'Delete',no:'Keep it',body:`<p style="margin:0">${esc(o.description)}. Bookings already made keep their price.</p>`})){try{await del('offers',id);toast('Offer deleted')}catch(x){toast('Could not delete. Try again.')}render()}
+  }
+  else if(a==='edit')go('profile',{edit:true});
+  else if(a==='noedit')go('profile');
+  else if(a==='delme'){
+    const u=user();const fut=D.bookings.filter(b=>b.player_id===u.id&&b.status==='Confirmed'&&at(b.booking_date,b.start_time)>new Date());
+    if(!await ask({title:'Delete your account?',danger:true,yes:'Delete my account',no:'Keep it',body:`<p style="margin:0">This removes your details and you can't log in again.${fut.length?` Your ${fut.length} upcoming booking${fut.length>1?'s':''} will be cancelled.`:''} Past booking records stay with the club (NFR-05).</p>`}))return;
+    try{
+      for(const b of fut){await put('bookings',{...b,status:'Cancelled'});const cid=uid();await put('cancellations',{id:cid,cancellation_id:cid,booking_id:b.id,cancelled_at:new Date().toISOString(),same_day_cancellation:b.booking_date===today(),cancelled_by:'Player'})}
+      await del('users',u.id);
+    }catch(x){toast('Could not delete. Try again.');return}
+    toast('Your account was deleted');logout();
+  }
+});
+
+(async()=>{await initStore();await completePast();render();setInterval(async()=>{const n=D.bookings.filter(b=>b.status==='Confirmed').length;await completePast();if(D.bookings.filter(b=>b.status==='Confirmed').length!==n)liveRefresh()},60000)})();
+}
+</script>
+</body>
+</html>
