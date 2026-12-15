@@ -138,7 +138,7 @@ async function sha(s){
   try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
   catch(e){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return 'x'+h}
 }
-/* Owner sign-up needs the club's staff code. Only its hash is kept here, not the code itself (NFR-03). */
+/* Owner sign-up needs the club's staff code. Only its hash is kept here, not the code itself. */
 const OWNER_CODE_HASH='d865bc36fb470f4e5db5a07fcc9adde564f2228430db9365ba34329a1b97e065';
 const pwHash=(email,pw)=>sha(email.trim().toLowerCase()+':'+pw);
 
@@ -206,7 +206,7 @@ const activeOffers=date=>D.offers.filter(o=>o.start_date<=date&&date<=o.end_date
 const bestOffer=date=>activeOffers(date).sort((a,b)=>b.discount_percent-a.discount_percent)[0];
 const sortedCourts=()=>[...D.courts].sort((a,b)=>a.court_id-b.court_id);
 
-/* FR-02 overlap rule from Lab 05 pseudocode: starts before end_time AND ends after start_time */
+/* Overlap rule from Lab 05 pseudocode: starts before end_time AND ends after start_time */
 function courtFree(court,date,start,end,ignoreId){
   return !D.bookings.some(b=>b.id!==ignoreId&&b.court_id===court&&b.booking_date===date&&b.status==='Confirmed'&&toMin(b.start_time)<toMin(end)&&toMin(b.end_time)>toMin(start));
 }
@@ -367,7 +367,7 @@ book(){
     <div class="field"><label for="oc">Court</label><select id="oc"><option value="">All courts</option>${sortedCourts().map(c=>`<option value="${esc(c.id)}" ${c.id===court?'selected':''}>${esc(c.court_name)}</option>`).join('')}</select></div>
     <div class="field"><label for="os">Status</label><select id="os">${['','Confirmed','Cancelled','Completed'].map(s=>`<option value="${s}" ${s===st?'selected':''}>${s||'All'}</option>`).join('')}</select></div>
     <div class="field"><label for="oq">Player name</label><input id="oq" type="search" value="${esc(f.q||'')}"></div></div>
-    <p class="note">Bookings are kept as records and can't be edited or deleted (NFR-05). You can cancel an upcoming one for a player.</p>
+    <p class="note">Bookings are kept as records and can't be edited or deleted. You can cancel an upcoming one for a player.</p>
     <div id="lst"><div class="list cards">${list}</div></div>`,{logoutBtn:true});
 },
 'owner-offers'(){
@@ -384,7 +384,7 @@ book(){
     <div class="field"><label for="ot">Description</label><input id="ot" value="${esc(o.description)}" placeholder="e.g. Weekday mornings 20% off" required></div>
     <div class="field"><label for="op">Discount (%)</label><input id="op" type="number" min="1" max="100" value="${esc(o.discount_percent)}" required></div>
     <div class="grid2"><div class="field"><label for="o1">Starts</label><input id="o1" type="date" value="${esc(o.start_date)}"></div><div class="field"><label for="o2">Ends</label><input id="o2" type="date" value="${esc(o.end_date)}"></div></div>
-    <p class="note">Offers change the price of new bookings only. Bookings already made keep their price (FR-11).</p>
+    <p class="note">Offers change the price of new bookings only. Bookings already made keep their price.</p>
     <p class="err" id="oerr"></p><button class="btn ball full">Save offer</button></form>`,{back:'owner-offers',narrow:true});
 },
 'owner-rules'(){
@@ -395,7 +395,7 @@ book(){
     <div class="grid2"><div class="field"><label for="rp">Price an hour (JOD)</label><input id="rp" type="number" min="1" step="0.5" value="${esc(r?r.price_per_hour:20)}"></div>
     <div class="field"><label for="rl">Cancel limit (hours)</label><input id="rl" type="number" min="0" step="1" value="${esc(r?r.cancel_limit_hours:3)}"></div></div>
     <div class="field"><label for="rt">Cancellation rules shown to players</label><textarea id="rt">${esc(r?r.cancellation_rules:'')}</textarea></div>
-    <p class="note">Saving makes a new rules version. Only new bookings use it (FR-11).</p>
+    <p class="note">Saving makes a new rules version. Only new bookings use it.</p>
     <p class="err" id="rerr"></p><button class="btn ball full">Save as new version</button></form>
     <h3>History</h3><div class="list">${hist||'<p class="empty">No rules yet. Players cannot book until you set them.</p>'}</div>`,{logoutBtn:true,narrow:true});
 },
@@ -422,7 +422,7 @@ function render(){
   if(u&&['welcome','login','signup'].includes(S.screen))S.screen=homeFor(u);
   const ownerOnly=['owner-bookings','owner-offers','offer-form','owner-rules'],playerOnly=['player-courts','court','book','my-bookings'];
   if(u&&u.role==='Owner'&&playerOnly.includes(S.screen))S.screen='owner-bookings';
-  if(u&&u.role==='Player'&&ownerOnly.includes(S.screen))S.screen='player-courts'; /* NFR-03 */
+  if(u&&u.role==='Player'&&ownerOnly.includes(S.screen))S.screen='player-courts';
   app.innerHTML=screens[S.screen]();
   after[S.screen]&&after[S.screen]();
 }
@@ -587,7 +587,7 @@ app.addEventListener('click',async e=>{
   else if(a==='noedit')go('profile');
   else if(a==='delme'){
     const u=user();const fut=D.bookings.filter(b=>b.player_id===u.id&&b.status==='Confirmed'&&at(b.booking_date,b.start_time)>new Date());
-    if(!await ask({title:'Delete your account?',danger:true,yes:'Delete my account',no:'Keep it',body:`<p style="margin:0">This removes your details and you can't log in again.${fut.length?` Your ${fut.length} upcoming booking${fut.length>1?'s':''} will be cancelled.`:''} Past booking records stay with the club (NFR-05).</p>`}))return;
+    if(!await ask({title:'Delete your account?',danger:true,yes:'Delete my account',no:'Keep it',body:`<p style="margin:0">This removes your details and you can't log in again.${fut.length?` Your ${fut.length} upcoming booking${fut.length>1?'s':''} will be cancelled.`:''} Past booking records stay with the club.</p>`}))return;
     try{
       for(const b of fut){await put('bookings',{...b,status:'Cancelled'});const cid=uid();await put('cancellations',{id:cid,cancellation_id:cid,booking_id:b.id,cancelled_at:new Date().toISOString(),same_day_cancellation:b.booking_date===today(),cancelled_by:'Player'})}
       await del('users',u.id);
