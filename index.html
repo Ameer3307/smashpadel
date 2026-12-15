@@ -145,6 +145,8 @@ const D={};COLS.forEach(c=>D[c]=[]);
 let db=null,mode='local';
 const LKEY='smashpadel-data-v1';
 const saveLocal=()=>{try{localStorage.setItem(LKEY,JSON.stringify(D))}catch(e){}};
+/* Read the latest saved data first, so a booking made in another tab is seen and never overwritten */
+const loadLocal=()=>{try{const j=localStorage.getItem(LKEY);if(j){const o=JSON.parse(j);COLS.forEach(c=>{if(Array.isArray(o[c]))D[c]=o[c]})}}catch(e){}};
 /* A visitor who may only read the shared database (for example a teacher opening a shared link)
    gets a private copy in their own browser, so every feature still works for them. */
 function goLocal(){if(mode==='local')return;mode='local';try{localStorage.setItem(LKEY+'-copy','1')}catch(e){}saveLocal()}
@@ -152,11 +154,13 @@ async function dbWrite(f){
   try{await f()}catch(e){if(e&&(e.code==='invalid_argument'||e.code==='not_granted'||e.code==='revoked')){goLocal();return}throw e}
 }
 async function put(col,obj){
+  if(mode==='local')loadLocal();
   const i=D[col].findIndex(x=>x.id===obj.id);
   if(i>=0)D[col][i]=obj;else D[col].push(obj);
   if(mode==='db')await dbWrite(()=>db.collection(col).doc(obj.id).set(obj));else saveLocal();
 }
 async function del(col,id){
+  if(mode==='local')loadLocal();
   D[col]=D[col].filter(x=>x.id!==id);
   if(mode==='db')await dbWrite(()=>db.collection(col).doc(id).delete());else saveLocal();
 }
@@ -554,6 +558,7 @@ const after={
       S.p={id:v.court,date:v.date,start:v.start,hours:v.hours};
       const ok=await ask({title:'Confirm this booking?',yes:'Yes, book it',no:'No',body:`<p style="margin:0"><b>${esc(courtName(v.court))}</b>, ${esc(niceDate(v.date))}, ${esc(hm(v.start))}–${esc(hm(end))}</p><p style="margin:6px 0 0">Price: <b>${esc(jod(k.price))}</b></p><p class="note" style="margin:6px 0 0">${esc(k.r.cancellation_rules)}</p>`});
       if(!ok){toast('Booking not made');return}
+      if(mode==='local')loadLocal();
       if(!courtFree(v.court,v.date,v.start,end)){f('berr').textContent='Sorry, someone else just booked this court. Pick another time.';f('bgo').disabled=true;return}
       const id=uid();
       try{await put('bookings',{id,booking_id:id,player_id:S.uid,court_id:v.court,rules_version:k.r.rules_version,booking_date:v.date,start_time:v.start,end_time:end,price:k.price,status:'Confirmed',late_cancel:false,booked_at:new Date().toISOString()})}
@@ -690,6 +695,7 @@ app.addEventListener('click',async e=>{
   }
 });
 
+window.addEventListener('storage',e=>{if(e.key===LKEY&&mode==='local'){loadLocal();liveRefresh()}});
 (async()=>{await initStore();await completePast();render();setInterval(async()=>{const n=D.bookings.filter(b=>b.status==='Confirmed').length;await completePast();if(D.bookings.filter(b=>b.status==='Confirmed').length!==n)liveRefresh()},60000)})();
 }
 </script>
