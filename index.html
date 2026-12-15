@@ -119,6 +119,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 @media(min-width:700px){.rels{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1100px){.rels{grid-template-columns:repeat(3,minmax(0,1fr))}}
 nav button{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.brand{display:flex;gap:14px;align-items:center;margin:4px 0 6px}.brand svg{width:64px;flex:none}.brand h1{color:var(--blue)}:root[data-theme=dark] .brand h1{color:var(--ball)}
 </style>
 </head>
 <body>
@@ -159,15 +160,34 @@ const pwHash=(email,pw)=>sha(email.trim().toLowerCase()+':'+pw);
 
 async function seedLocal(){
   if(D.courts.length)return;
+  const t=today(),now=new Date().toISOString(),ph=pw=>pwHash(pw[0],pw[1]);
   D.courts=[1,2,3,4].map(n=>({id:'court-'+n,court_id:n,court_name:'Court '+n}));
-  D.rules_versions=[{id:'rules-1',rules_version:1,price_per_hour:20,cancel_limit_hours:3,cancellation_rules:'Cancel free of charge up to 3 hours before your game. Later cancellations are marked as late cancels.',valid_from:new Date().toISOString()}];
-  const t=today();
-  D.offers=[{id:'offer-1',offer_id:'offer-1',rules_version:1,description:'Opening offer: 25% off',discount_percent:25,start_date:t,end_date:addDays(t,30)}];
+  D.rules_versions=[
+    {id:'rules-1',rules_version:1,price_per_hour:18,cancel_limit_hours:2,cancellation_rules:'Cancel free of charge up to 2 hours before your game.',valid_from:at(addDays(t,-60),'09:00').toISOString()},
+    {id:'rules-2',rules_version:2,price_per_hour:20,cancel_limit_hours:3,cancellation_rules:'Cancel free of charge up to 3 hours before your game. Later cancellations are marked as late cancels.',valid_from:at(addDays(t,-7),'09:00').toISOString()}];
+  D.offers=[
+    {id:'offer-1',offer_id:'offer-1',rules_version:2,description:'Opening offer: 25% off',discount_percent:25,start_date:t,end_date:addDays(t,30)},
+    {id:'offer-2',offer_id:'offer-2',rules_version:2,description:'Winter weekend: 10% off',discount_percent:10,start_date:addDays(t,31),end_date:addDays(t,60)}];
+  const U=(id,name,email,phone,level,role,pw)=>({id,player_id:id,name,email,phone,level,role,password_hash:pw,created_at:now});
   D.users=[
-    {id:'u-owner',player_id:'u-owner',name:'Club Owner',email:'owner@smashpadel.jo',phone:'0790000001',level:'',role:'Owner',password_hash:await pwHash('owner@smashpadel.jo','owner123'),created_at:new Date().toISOString()},
-    {id:'u-player',player_id:'u-player',name:'Demo Player',email:'player@smashpadel.jo',phone:'0790000002',level:4,role:'Player',password_hash:await pwHash('player@smashpadel.jo','player123'),created_at:new Date().toISOString()}];
-  D.memberships=[{id:'m-1',membership_id:'m-1',player_id:'u-player',end_date:addDays(t,90),jofotara_invoice_no:'JF-000123'}];
-  D.partner_requests=[{id:'pr-1',request_id:'pr-1',player_id:'u-player',booking_date:addDays(t,2),start_time:'19:00',players_needed:2,status:'Open'}];
+    U('u-owner','Club Owner','owner@smashpadel.jo','0790000001','','Owner',await ph(['owner@smashpadel.jo','owner123'])),
+    U('u-player','Demo Player','player@smashpadel.jo','0790000002',4,'Player',await ph(['player@smashpadel.jo','player123'])),
+    U('u-player2','Lina Khoury','lina@smashpadel.jo','0790000003',3,'Player',await ph(['lina@smashpadel.jo','player123'])),
+    U('u-player3','Omar Saleh','omar@smashpadel.jo','0790000004',5,'Player',await ph(['omar@smashpadel.jo','player123']))];
+  const B=(id,pl,c,v,dd,st,en,price,status,late=false)=>({id,booking_id:id,player_id:pl,court_id:c,rules_version:v,booking_date:addDays(t,dd),start_time:st,end_time:en,price,status,late_cancel:late,booked_at:at(addDays(t,Math.min(dd,0)-2),'12:00').toISOString()});
+  D.bookings=[
+    B('b-1','u-player','court-1',1,-3,'19:00','20:00',18,'Completed'),
+    B('b-2','u-player2','court-2',1,-1,'20:00','21:30',27,'Completed'),
+    B('b-3','u-player','court-3',2,1,'18:00','19:00',15,'Cancelled'),
+    B('b-4','u-player2','court-1',2,2,'19:00','20:00',15,'Confirmed'),
+    B('b-5','u-player3','court-4',2,3,'20:00','22:00',30,'Confirmed')];
+  D.cancellations=[{id:'c-1',cancellation_id:'c-1',booking_id:'b-3',cancelled_at:at(addDays(t,-1),'15:00').toISOString(),same_day_cancellation:false,cancelled_by:'Player'}];
+  D.memberships=[
+    {id:'m-1',membership_id:'m-1',player_id:'u-player',end_date:addDays(t,90),jofotara_invoice_no:'JF-000123'},
+    {id:'m-2',membership_id:'m-2',player_id:'u-player2',end_date:addDays(t,30),jofotara_invoice_no:'JF-000124'}];
+  D.partner_requests=[
+    {id:'pr-1',request_id:'pr-1',player_id:'u-player',booking_date:addDays(t,2),start_time:'19:00',players_needed:2,status:'Open'},
+    {id:'pr-2',request_id:'pr-2',player_id:'u-player3',booking_date:addDays(t,3),start_time:'20:00',players_needed:1,status:'Open'}];
   saveLocal();
 }
 async function initStore(){
@@ -299,14 +319,14 @@ welcome(){
   <p class="note">Demo accounts: player@smashpadel.jo / player123 and owner@smashpadel.jo / owner123</p></main></div>`;
 },
 login(){
-  return shell('Log in',`<form id="fLogin" class="list" novalidate>
+  return shell('Log in',`<div class="brand"><svg viewBox="0 0 60 40" aria-hidden="true"><rect x="2" y="2" width="56" height="36" rx="4" fill="var(--blue)"/><line x1="30" y1="2" x2="30" y2="38" stroke="var(--ball)" stroke-width="3"/><circle cx="42" cy="14" r="4" fill="var(--ball)"/></svg><div><h1>SmashPadel</h1><p class="mute" style="margin:0">Padel court booking · Amman</p></div></div><form id="fLogin" class="list" novalidate>
     <div class="field"><label for="le">Email</label><input id="le" type="email" autocomplete="email" required></div>
     <div class="field"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required></div>
     <p class="err" id="lerr"></p><button class="btn ball full">Log in</button></form>
     <p class="mute">No account? <button class="btn ghost sm" data-go="signup">Sign up</button></p>`,{back:'welcome',narrow:true});
 },
 signup(){
-  return shell('Sign up',`<form id="fSignup" class="list" novalidate>
+  return shell('Sign up',`<div class="brand"><svg viewBox="0 0 60 40" aria-hidden="true"><rect x="2" y="2" width="56" height="36" rx="4" fill="var(--blue)"/><line x1="30" y1="2" x2="30" y2="38" stroke="var(--ball)" stroke-width="3"/><circle cx="42" cy="14" r="4" fill="var(--ball)"/></svg><div><h1>SmashPadel</h1><p class="mute" style="margin:0">Padel court booking · Amman</p></div></div><form id="fSignup" class="list" novalidate>
     <div class="field"><label for="sn">Full name</label><input id="sn" autocomplete="name" required></div>
     <div class="field"><label for="se">Email</label><input id="se" type="email" autocomplete="email" required></div>
     <div class="field"><label for="sph">Phone</label><input id="sph" type="tel" autocomplete="tel" placeholder="07XXXXXXXX" required></div>
