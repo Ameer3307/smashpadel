@@ -93,7 +93,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
   #app:has(nav) header{grid-column:2;grid-row:1}
   #app:has(nav) main{grid-column:2;grid-row:2;max-width:1240px;width:100%;padding:28px 36px 48px;justify-self:center}
   #app:has(nav) main.narrow{max-width:700px}
-  #app:has(nav) nav{grid-column:1;grid-row:1/3;position:sticky;top:0;height:100vh;flex-direction:column;justify-content:flex-start;border-top:0;border-inline-end:1px solid var(--line);padding-top:84px;background:var(--card)}
+  #app:has(nav) nav{grid-column:1;grid-row:1/3;position:relative;min-height:100vh;align-self:stretch;flex-direction:column;justify-content:flex-start;border-top:0;border-inline-end:1px solid var(--line);padding-top:84px;background:var(--card)}
   #app:has(nav) nav::before{content:"SmashPadel";position:absolute;top:22px;left:20px;font:700 28px "Barlow Condensed",sans-serif;color:var(--blue)}
   nav button{flex:none;min-height:52px;text-align:start;padding:0 22px;border-top:0;border-inline-start:4px solid transparent}
   nav button.on{border-inline-start-color:currentColor}
@@ -472,7 +472,7 @@ book(){
     Rel:'<svg viewBox="0 0 16 16"><path d="M6.5 9.5l3-3M5 7L3.5 8.5a2.5 2.5 0 0 0 3.5 3.5L8.5 10.5M11 9l1.5-1.5A2.5 2.5 0 0 0 9 4L7.5 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'};
   const kind=ty=>ty.startsWith('→')?'Rel':ty==='ID'?'ID':ty.startsWith('Number')?'Number':ty==='Email'?'Email':ty.startsWith('Date')?'Date':ty==='Time'?'Time':ty.startsWith('True')?'Bool':ty==='Password'?'Pass':'Text';
   const label={Rel:'Relationship',ID:'Text (ID)',Number:'Number',Email:'Email',Date:'Date',Time:'Time',Bool:'True / False',Pass:'Password',Text:'Text'};
-  const A=w=>/^[AEIOU]/.test(w)?'An':'A';
+  const A=w=>/^[AEIO]/.test(w)?'An':'A';
   const relText=(child,parent,k)=>k==='1 : 0 or 1'?`${A(one[parent])} ${one[parent]} can have one ${one[child]}. ${A(one[child])} ${one[child]} belongs to one ${one[parent]}.`:`${A(one[parent])} ${one[parent]} can have multiple ${child}. ${A(one[child])} ${one[child]} can only have one ${one[parent]}.`;
   const list=SCHEMA.map(t=>{
     const rows=D[t.c]||[];const isOpen=!shut.includes(t.c);
