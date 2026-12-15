@@ -104,6 +104,21 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 }
 @media(min-width:1100px){:root[data-theme=dark] #app:has(nav) nav::before{color:var(--ball)}}
 @media(min-width:700px){#app:not(:has(nav)) main.narrow{padding-top:56px}}
+.rels{display:grid;gap:6px;margin-top:8px}
+.rel{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.rel .pill{margin-inline-start:auto;font-size:12px}
+.dbgrid{display:grid;gap:12px;align-items:start;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.dbc.wide{grid-column:1/-1}
+.props{list-style:none;margin:10px 0 0;padding:0;font-size:14px}
+.props li{display:flex;justify-content:space-between;gap:10px;padding:4px 0;border-bottom:1px dashed var(--line)}
+.props .fk{color:var(--blue);font-weight:700}
+:root[data-theme=dark] .props .fk{color:var(--ball)}
+.dbt{border-collapse:collapse;font-size:13px;width:100%}
+.dbt th,.dbt td{border:1px solid var(--line);padding:5px 8px;text-align:start;white-space:nowrap}
+.dbt th{background:var(--bg)}
+@media(min-width:700px){.rels{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1100px){.rels{grid-template-columns:repeat(3,minmax(0,1fr))}}
+nav button{min-width:0;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -244,12 +259,12 @@ function liveRefresh(){
   const a=document.activeElement;
   if(a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName)){if(['player-courts','owner-bookings'].includes(S.screen))refreshList();return}
   if(modal.classList.contains('open'))return;
-  if(['player-courts','court','my-bookings','owner-bookings','owner-offers','owner-rules','profile'].includes(S.screen))render();
+  if(['player-courts','court','my-bookings','owner-bookings','owner-offers','owner-rules','owner-db','profile'].includes(S.screen))render();
 }
 
 const NAV={
   Player:[['player-courts','Courts'],['my-bookings','My bookings'],['profile','Profile']],
-  Owner:[['owner-bookings','Bookings'],['owner-offers','Offers'],['owner-rules','Rules'],['profile','Profile']]
+  Owner:[['owner-bookings','Bookings'],['owner-offers','Offers'],['owner-rules','Rules'],['owner-db','Database'],['profile','Profile']]
 };
 function shell(title,body,{back=null,logoutBtn=false,narrow=false}={}){
   const u=user();
@@ -257,6 +272,23 @@ function shell(title,body,{back=null,logoutBtn=false,narrow=false}={}){
   return `<header>${back?`<button data-go="${back}" aria-label="Back">‹ Back</button>`:''}<h2>${esc(title)}</h2>${logoutBtn?'<button data-act="logout">Log out</button>':''}</header><main class="${narrow?'narrow':''}">${body}</main>${nav}`;
 }
 
+
+/* Database panel: the collections, their properties and the relationships from the ERD */
+const SCHEMA=[
+ {c:'users',n:'Users',p:[['player_id','ID'],['name','Text'],['email','Email'],['phone','Text'],['level','Number'],['role','Text (Player / Owner)'],['password_hash','Password']]},
+ {c:'courts',n:'Courts',p:[['court_id','Number'],['court_name','Text']]},
+ {c:'bookings',n:'Bookings',p:[['booking_id','ID'],['player_id','→ Users'],['court_id','→ Courts'],['rules_version','→ Rules Versions'],['booking_date','Date'],['start_time','Time'],['end_time','Time'],['price','Number'],['status','Text'],['late_cancel','True / False'],['booked_at','Date and time']]},
+ {c:'cancellations',n:'Cancellations',p:[['cancellation_id','ID'],['booking_id','→ Bookings'],['cancelled_at','Date and time'],['same_day_cancellation','True / False']]},
+ {c:'rules_versions',n:'Rules Versions',p:[['rules_version','Number'],['price_per_hour','Number'],['cancel_limit_hours','Number'],['cancellation_rules','Text'],['valid_from','Date and time']]},
+ {c:'offers',n:'Offers',p:[['offer_id','ID'],['rules_version','→ Rules Versions'],['description','Text'],['discount_percent','Number'],['start_date','Date'],['end_date','Date']]},
+ {c:'memberships',n:'Memberships',p:[['membership_id','ID'],['player_id','→ Users'],['end_date','Date'],['jofotara_invoice_no','Text']]},
+ {c:'partner_requests',n:'Partner Requests',p:[['request_id','ID'],['player_id','→ Users'],['booking_date','Date'],['start_time','Time'],['players_needed','Number'],['status','Text']]}
+];
+const RELS=[
+ ['Users','makes','Bookings','1 : many'],['Users','holds','Memberships','1 : many'],['Users','posts','Partner Requests','1 : many'],
+ ['Courts','is booked in','Bookings','1 : many'],['Rules Versions','prices','Bookings','1 : many'],['Rules Versions','includes','Offers','1 : many'],
+ ['Bookings','is cancelled by','Cancellations','1 : 0 or 1']
+];
 /* ---------- Screens ---------- */
 const courtSvg=`<svg class="court-art" viewBox="0 0 400 150" role="img" aria-label="Padel court from above"><rect x="10" y="10" width="380" height="130" rx="6" fill="#1565d8" stroke="#fff" stroke-width="3"/><line x1="200" y1="6" x2="200" y2="144" stroke="#dcf53b" stroke-width="4"/><line x1="80" y1="10" x2="80" y2="140" stroke="#fff" stroke-width="2"/><line x1="320" y1="10" x2="320" y2="140" stroke="#fff" stroke-width="2"/><line x1="80" y1="75" x2="320" y2="75" stroke="#fff" stroke-width="2"/><circle cx="262" cy="46" r="9" fill="#dcf53b"/></svg>`;
 
@@ -399,6 +431,22 @@ book(){
     <p class="err" id="rerr"></p><button class="btn ball full">Save as new version</button></form>
     <h3>History</h3><div class="list">${hist||'<p class="empty">No rules yet. Players cannot book until you set them.</p>'}</div>`,{logoutBtn:true,narrow:true});
 },
+'owner-db'(){
+  const open=S.p.open||'';
+  const rels=RELS.map(([a,v,b,k])=>`<div class="rel"><b>${esc(a)}</b><span class="mute">${esc(v)}</span><b>${esc(b)}</b><span class="pill">${esc(k)}</span></div>`).join('');
+  const cards=SCHEMA.map(t=>{
+    const rows=D[t.c]||[];
+    const mine=RELS.filter(x=>x[0]===t.n||x[2]===t.n).map(([a,v,b,k])=>a===t.n?`${v} ${b} (${k})`:`belongs to ${a} (${k.split(' : ').reverse().join(' : ')})`);
+    const cols=t.p.map(x=>x[0]).filter(k=>k!=='password_hash');
+    const table=open===t.c?`<div class="scroll" style="margin-top:10px"><table class="dbt"><thead><tr>${cols.map(k=>`<th>${esc(k)}</th>`).join('')}</tr></thead><tbody>${rows.map(rw=>`<tr>${cols.map(k=>`<td>${esc(rw[k]===undefined?'':rw[k])}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${cols.length}">No records</td></tr>`}</tbody></table></div>`:'';
+    return `<div class="card dbc ${open===t.c?'wide':''}"><div class="row"><h3 class="grow">${esc(t.n)}</h3><span class="pill">${rows.length} record${rows.length===1?'':'s'}</span></div>
+      <ul class="props">${t.p.map(([k,ty])=>`<li><span>${esc(k)}</span><span class="${ty.startsWith('→')?'fk':'mute'}">${esc(ty)}</span></li>`).join('')}</ul>
+      ${mine.length?`<div class="note"><b>Relationships:</b> ${mine.map(esc).join(' · ')}</div>`:''}
+      <button class="btn ghost sm" style="margin-top:10px" data-act="dbrows" data-c="${t.c}">${open===t.c?'Hide records':'View records'}</button>${table}</div>`;
+  }).join('');
+  return shell('Database',`<div class="card"><h3>Relationships</h3><div class="rels">${rels}</div></div>
+    <div class="dbgrid">${cards}</div>`,{logoutBtn:true});
+},
 profile(){
   const u=user();const edit=S.p.edit;
   const body=edit?`<form id="fProfile" class="list" novalidate>
@@ -420,7 +468,7 @@ function render(){
   const u=user();
   if(!u&&!['welcome','login','signup'].includes(S.screen))S.screen='welcome';
   if(u&&['welcome','login','signup'].includes(S.screen))S.screen=homeFor(u);
-  const ownerOnly=['owner-bookings','owner-offers','offer-form','owner-rules'],playerOnly=['player-courts','court','book','my-bookings'];
+  const ownerOnly=['owner-bookings','owner-offers','offer-form','owner-rules','owner-db'],playerOnly=['player-courts','court','book','my-bookings'];
   if(u&&u.role==='Owner'&&playerOnly.includes(S.screen))S.screen='owner-bookings';
   if(u&&u.role==='Player'&&ownerOnly.includes(S.screen))S.screen='player-courts';
   app.innerHTML=screens[S.screen]();
@@ -583,6 +631,7 @@ app.addEventListener('click',async e=>{
     const o=D.offers.find(x=>x.id===id);
     if(await ask({title:'Delete this offer?',danger:true,yes:'Delete',no:'Keep it',body:`<p style="margin:0">${esc(o.description)}. Bookings already made keep their price.</p>`})){try{await del('offers',id);toast('Offer deleted')}catch(x){toast('Could not delete. Try again.')}render()}
   }
+  else if(a==='dbrows')go('owner-db',{open:S.p.open===t.dataset.c?'':t.dataset.c});
   else if(a==='edit')go('profile',{edit:true});
   else if(a==='noedit')go('profile');
   else if(a==='delme'){
