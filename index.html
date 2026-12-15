@@ -79,7 +79,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
   main{padding:24px 28px 40px}
   .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .slots{grid-template-columns:repeat(6,minmax(0,1fr))}
-  form.list,#fRules,.card.list{max-width:640px;width:100%}
+  main.narrow{max-width:640px;width:100%;margin-inline:auto}
   .offer{max-width:none}
   .welcome{display:grid;grid-template-columns:1.2fr 1fr;min-height:100vh}
   .welcome .hero{display:flex;flex-direction:column;justify-content:center;padding:48px}
@@ -91,7 +91,8 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 @media(min-width:1100px){
   #app:has(nav){display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100vh}
   #app:has(nav) header{grid-column:2;grid-row:1}
-  #app:has(nav) main{grid-column:2;grid-row:2;max-width:1240px;width:100%;padding:28px 36px 48px}
+  #app:has(nav) main{grid-column:2;grid-row:2;max-width:1240px;width:100%;padding:28px 36px 48px;justify-self:center}
+  #app:has(nav) main.narrow{max-width:700px}
   #app:has(nav) nav{grid-column:1;grid-row:1/3;position:sticky;top:0;height:100vh;flex-direction:column;justify-content:flex-start;border-top:0;border-inline-end:1px solid var(--line);padding-top:84px;background:var(--card)}
   #app:has(nav) nav::before{content:"SmashPadel";position:absolute;top:22px;left:20px;font:700 28px "Barlow Condensed",sans-serif;color:var(--blue)}
   nav button{flex:none;min-height:52px;text-align:start;padding:0 22px;border-top:0;border-inline-start:4px solid transparent}
@@ -102,6 +103,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
   #toast{bottom:28px}
 }
 @media(min-width:1100px){:root[data-theme=dark] #app:has(nav) nav::before{color:var(--ball)}}
+@media(min-width:700px){#app:not(:has(nav)) main.narrow{padding-top:56px}}
 </style>
 </head>
 <body>
@@ -247,10 +249,10 @@ const NAV={
   Player:[['player-courts','Courts'],['my-bookings','My bookings'],['profile','Profile']],
   Owner:[['owner-bookings','Bookings'],['owner-offers','Offers'],['owner-rules','Rules'],['profile','Profile']]
 };
-function shell(title,body,{back=null,logoutBtn=false}={}){
+function shell(title,body,{back=null,logoutBtn=false,narrow=false}={}){
   const u=user();
   const nav=u?`<nav>${NAV[u.role].map(([s,l])=>`<button data-go="${s}" class="${S.screen===s?'on':''}">${l}</button>`).join('')}</nav>`:'';
-  return `<header>${back?`<button data-go="${back}" aria-label="Back">‹ Back</button>`:''}<h2>${esc(title)}</h2>${logoutBtn?'<button data-act="logout">Log out</button>':''}</header><main>${body}</main>${nav}`;
+  return `<header>${back?`<button data-go="${back}" aria-label="Back">‹ Back</button>`:''}<h2>${esc(title)}</h2>${logoutBtn?'<button data-act="logout">Log out</button>':''}</header><main class="${narrow?'narrow':''}">${body}</main>${nav}`;
 }
 
 /* ---------- Screens ---------- */
@@ -267,7 +269,7 @@ login(){
     <div class="field"><label for="le">Email</label><input id="le" type="email" autocomplete="email" required></div>
     <div class="field"><label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required></div>
     <p class="err" id="lerr"></p><button class="btn ball full">Log in</button></form>
-    <p class="mute">No account? <button class="btn ghost sm" data-go="signup">Sign up</button></p>`,{back:'welcome'});
+    <p class="mute">No account? <button class="btn ghost sm" data-go="signup">Sign up</button></p>`,{back:'welcome',narrow:true});
 },
 signup(){
   return shell('Sign up',`<form id="fSignup" class="list" novalidate>
@@ -277,7 +279,7 @@ signup(){
     <div class="field"><label for="sr">I am a</label><select id="sr"><option>Player</option><option>Owner</option></select></div>
     <div class="field" id="slw"><label for="sl">My level (1 beginner to 7 pro)</label><select id="sl">${[1,2,3,4,5,6,7].map(n=>`<option ${n===3?'selected':''}>${n}</option>`).join('')}</select></div>
     <div class="field"><label for="sp">Password (6 or more characters)</label><input id="sp" type="password" autocomplete="new-password" required></div>
-    <p class="err" id="serr"></p><button class="btn ball full">Create account</button></form>`,{back:'welcome'});
+    <p class="err" id="serr"></p><button class="btn ball full">Create account</button></form>`,{back:'welcome',narrow:true});
 },
 'player-courts'(){
   const u=user();const date=S.p.date||today();const band=S.p.band||'all';const q=S.p.q||'';
@@ -326,7 +328,7 @@ book(){
     <div class="field"><label for="bh">How long</label><select id="bh">${[[1,'1 hour'],[1.5,'1.5 hours'],[2,'2 hours']].map(([v,l])=>`<option value="${v}" ${v==hours?'selected':''}>${l}</option>`).join('')}</select></div>
     <div class="card" id="bcalc"></div>
     <p class="err" id="berr"></p>
-    <button class="btn ball full" id="bgo">Book court</button></form>`,{back:'court'});
+    <button class="btn ball full" id="bgo">Book court</button></form>`,{back:'court',narrow:true});
 },
 'my-bookings'(){
   const u=user();const tab=S.p.tab||'up';const now=new Date();
@@ -380,7 +382,7 @@ book(){
     <div class="field"><label for="op">Discount (%)</label><input id="op" type="number" min="1" max="100" value="${esc(o.discount_percent)}" required></div>
     <div class="grid2"><div class="field"><label for="o1">Starts</label><input id="o1" type="date" value="${esc(o.start_date)}"></div><div class="field"><label for="o2">Ends</label><input id="o2" type="date" value="${esc(o.end_date)}"></div></div>
     <p class="note">Offers change the price of new bookings only. Bookings already made keep their price (FR-11).</p>
-    <p class="err" id="oerr"></p><button class="btn ball full">Save offer</button></form>`,{back:'owner-offers'});
+    <p class="err" id="oerr"></p><button class="btn ball full">Save offer</button></form>`,{back:'owner-offers',narrow:true});
 },
 'owner-rules'(){
   const r=currentRules();
@@ -392,7 +394,7 @@ book(){
     <div class="field"><label for="rt">Cancellation rules shown to players</label><textarea id="rt">${esc(r?r.cancellation_rules:'')}</textarea></div>
     <p class="note">Saving makes a new rules version. Only new bookings use it (FR-11).</p>
     <p class="err" id="rerr"></p><button class="btn ball full">Save as new version</button></form>
-    <h3>History</h3><div class="list cards">${hist||'<p class="empty">No rules yet. Players cannot book until you set them.</p>'}</div>`,{logoutBtn:true});
+    <h3>History</h3><div class="list">${hist||'<p class="empty">No rules yet. Players cannot book until you set them.</p>'}</div>`,{logoutBtn:true,narrow:true});
 },
 profile(){
   const u=user();const edit=S.p.edit;
@@ -406,7 +408,7 @@ profile(){
   :`<div class="card list"><div><span class="mute">Name</span><h3>${esc(u.name)}</h3></div><div><span class="mute">Email</span><div>${esc(u.email)}</div></div><div><span class="mute">Phone</span><div>${esc(u.phone)}</div></div>
     <div><span class="mute">Role</span><div>${esc(u.role)}</div></div>${u.role==='Player'?`<div><span class="mute">Level</span><div>${esc(u.level)}</div></div>`:''}${(()=>{const m=D.memberships.filter(x=>x.player_id===u.id).sort((a,b)=>b.end_date.localeCompare(a.end_date))[0];return m?`<div><span class="mute">Membership</span><div>Valid until ${esc(niceDate(m.end_date))}</div></div>`:''})()}</div>
     <button class="btn ball full" data-act="edit">Edit my details</button><button class="btn danger full" data-act="delme">Delete my account</button>`;
-  return shell('Profile',body,{logoutBtn:true});
+  return shell('Profile',body,{logoutBtn:true,narrow:true});
 }
 };
 
