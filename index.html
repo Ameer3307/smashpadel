@@ -331,7 +331,7 @@ const screens={
 welcome(){
   return `<div class="welcome"><section class="hero"><h1>SmashPadel</h1><p>Book one of our 4 courts in seconds. No more waiting for a WhatsApp reply.</p>${courtSvg}</section>
   <main><button class="btn ball full" data-go="login">Log in</button><button class="btn ghost full" data-go="signup">Sign up</button>
-  <p class="note">Demo accounts: player@smashpadel.jo / player123 and owner@smashpadel.jo / owner123</p></main></div>`;
+  <p class="note">Demo accounts: player@smashpadel.jo / player123 and owner@smashpadel.jo / owner123<br>Owner sign-up code: <b>SMASH-2026</b></p></main></div>`;
 },
 login(){
   return shell('Log in',`<div class="brand"><svg viewBox="0 0 60 40" aria-hidden="true"><rect x="2" y="2" width="56" height="36" rx="4" fill="var(--blue)"/><line x1="30" y1="2" x2="30" y2="38" stroke="var(--ball)" stroke-width="3"/><circle cx="42" cy="14" r="4" fill="var(--ball)"/></svg><div><h1>SmashPadel</h1><p class="mute" style="margin:0">Padel court booking · Amman</p></div></div><form id="fLogin" class="list" novalidate>
